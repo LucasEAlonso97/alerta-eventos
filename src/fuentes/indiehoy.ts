@@ -17,7 +17,7 @@ import type { Fuente, ResultadoFuente } from "./fuente.js";
 const BASE = "https://indiehoy.com";
 const DIAS_DETALLE = 8;
 const HORA_PROVISORIA = "20:00"; // si no hay hora: se usa para ordenar, pero se muestra "a confirmar"
-const PAUSA_MS = 1000;           // entre pedidos, para ser amables con el sitio
+const PAUSA_MS = 1000; // entre pedidos, para ser amables con el sitio
 
 // El sitio bloquea pedidos que no parecen de un navegador
 const HEADERS = {
@@ -27,11 +27,28 @@ const HEADERS = {
 };
 
 const MESES: Record<string, number> = {
-  enero: 1, febrero: 2, marzo: 3, abril: 4, mayo: 5, junio: 6, julio: 7,
-  agosto: 8, septiembre: 9, setiembre: 9, octubre: 10, noviembre: 11, diciembre: 12,
+  enero: 1,
+  febrero: 2,
+  marzo: 3,
+  abril: 4,
+  mayo: 5,
+  junio: 6,
+  julio: 7,
+  agosto: 8,
+  septiembre: 9,
+  setiembre: 9,
+  octubre: 10,
+  noviembre: 11,
+  diciembre: 12,
 };
 const DIAS_SEMANA: Record<string, number> = {
-  domingo: 0, lunes: 1, martes: 2, miercoles: 3, jueves: 4, viernes: 5, sabado: 6,
+  domingo: 0,
+  lunes: 1,
+  martes: 2,
+  miercoles: 3,
+  jueves: 4,
+  viernes: 5,
+  sabado: 6,
 };
 
 function sinAcentos(s: string): string {
@@ -42,9 +59,9 @@ function sinAcentos(s: string): string {
 
 export type ItemListado = {
   url: string;
-  slug: string;   // id estable del evento
+  slug: string; // id estable del evento
   titulo: string;
-  dia: string;    // "YYYY-MM-DD" (año deducido)
+  dia: string; // "YYYY-MM-DD" (año deducido)
 };
 
 // "viernes, 4  diciembre" -> "2026-12-04".
@@ -87,15 +104,16 @@ export function parsearListado(html: string, ahora: Date): ItemListado[] {
 // ---------- nivel 2: detalle del evento ----------
 
 export type Detalle = {
-  dia?: string;       // "YYYY-MM-DD"
-  hora?: string;      // "HH:MM"
+  dia?: string; // "YYYY-MM-DD"
+  hora?: string; // "HH:MM"
   estado?: EstadoEvento;
 };
 
 // Busca "a las 19 h", "a las 21:30", "a las 20.30 hs", "a las 21 horas"
 export function extraerHora(texto: string): string | undefined {
-  const m = texto.match(/a\s+las\s+(\d{1,2})(?:[:.](\d{2}))?\s*(?:h\b|hs\b|horas\b)/i)
-    ?? texto.match(/a\s+las\s+(\d{1,2})[:.](\d{2})/i);
+  const m =
+    texto.match(/a\s+las\s+(\d{1,2})(?:[:.](\d{2}))?\s*(?:h\b|hs\b|horas\b)/i) ??
+    texto.match(/a\s+las\s+(\d{1,2})[:.](\d{2})/i);
   if (!m) return undefined;
   const h = Number(m[1]);
   const min = Number(m[2] ?? "0");
@@ -138,8 +156,9 @@ export function parsearDetalle(html: string): Detalle {
   }
 
   // La hora casi siempre está solo en el texto
-  detalle.hora ??= extraerHora($(".em-event-content").first().text())
-    ?? eventos.map((e) => extraerHora(e.description ?? "")).find(Boolean);
+  detalle.hora ??=
+    extraerHora($(".em-event-content").first().text()) ??
+    eventos.map((e) => extraerHora(e.description ?? "")).find(Boolean);
 
   return detalle;
 }
@@ -154,7 +173,9 @@ async function pedir(url: string): Promise<string> {
 
 const esperar = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-export function crearIndieHoy(opciones: { pedir?: (url: string) => Promise<string>; pausaMs?: number; ahora?: () => Date } = {}): Fuente {
+export function crearIndieHoy(
+  opciones: { pedir?: (url: string) => Promise<string>; pausaMs?: number; ahora?: () => Date } = {},
+): Fuente {
   const traer = opciones.pedir ?? pedir;
   const pausa = opciones.pausaMs ?? PAUSA_MS;
   const reloj = opciones.ahora ?? (() => new Date());

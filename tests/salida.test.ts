@@ -46,7 +46,9 @@ describe("calendario .ics", () => {
   });
 
   it("ninguna línea supera 75 bytes", () => {
-    const largo = guardado({ titulo: "Un evento con un nombre larguísimo que no entra en una sola línea del calendario" });
+    const largo = guardado({
+      titulo: "Un evento con un nombre larguísimo que no entra en una sola línea del calendario",
+    });
     const lineas = renderIcs([largo], ahora).split("\r\n");
     expect(lineas.every((l) => new TextEncoder().encode(l).length <= 75)).toBe(true);
   });
@@ -61,7 +63,9 @@ describe("sitio de GitHub Pages", () => {
     const html = await readFile(join(carpeta, "index.html"), "utf8");
     expect(html).toContain("River Plate vs Independiente");
     expect(html).toContain("webcal://lucasealonso97.github.io/alerta-eventos/calendario.ics");
-    expect(await readFile(join(carpeta, "calendario.ics"), "utf8")).toContain("X-WR-CALNAME:Eventos cerca de casa");
+    expect(await readFile(join(carpeta, "calendario.ics"), "utf8")).toContain(
+      "X-WR-CALNAME:Eventos cerca de casa",
+    );
   });
 });
 

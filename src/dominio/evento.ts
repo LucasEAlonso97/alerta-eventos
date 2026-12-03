@@ -5,10 +5,10 @@ export type TipoEvento = "futbol" | "recital" | "otro";
 export type EstadoEvento = "programado" | "suspendido" | "cancelado" | "no-figura";
 
 export type Evento = {
-  fuente: string;     // "thesportsdb", "indiehoy", ...
-  idExterno: string;  // id que da la fuente
-  titulo: string;     // "River Plate vs Boca Juniors"
-  lugar: string;      // id de un lugar de lugares.ts: "monumental", "obras", ...
+  fuente: string; // "thesportsdb", "indiehoy", ...
+  idExterno: string; // id que da la fuente
+  titulo: string; // "River Plate vs Boca Juniors"
+  lugar: string; // id de un lugar de lugares.ts: "monumental", "obras", ...
   inicio: Date;
   tipo: TipoEvento;
   // false = se sabe el día pero no la hora (inicio tiene una hora provisoria).

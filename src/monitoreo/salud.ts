@@ -7,8 +7,8 @@
 import type { Estado, SaludFuente } from "../estado/estado.js";
 import type { ResultadoFuente } from "../fuentes/fuente.js";
 
-const FALLAS_PARA_ALERTAR = 2;  // corridas seguidas con error
-const VACIAS_PARA_ALERTAR = 3;  // corridas seguidas sin eventos
+const FALLAS_PARA_ALERTAR = 2; // corridas seguidas con error
+const VACIAS_PARA_ALERTAR = 3; // corridas seguidas sin eventos
 
 export type Alerta =
   | { tipo: "problema"; fuente: string; detalle: string }

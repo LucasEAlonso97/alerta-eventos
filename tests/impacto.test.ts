@@ -15,12 +15,14 @@ describe("impacto en la zona", () => {
   });
 
   it("River contra un rival convocante suma motivos", () => {
-    const r = calcularImpacto(evento({
-      tipo: "futbol",
-      lugar: "monumental",
-      titulo: "River Plate vs Independiente",
-      inicio: "2026-12-06T21:00:00.000Z", // domingo 18:00
-    }));
+    const r = calcularImpacto(
+      evento({
+        tipo: "futbol",
+        lugar: "monumental",
+        titulo: "River Plate vs Independiente",
+        inicio: "2026-12-06T21:00:00.000Z", // domingo 18:00
+      }),
+    );
     expect(r.nivel).toBe("alto");
     expect(r.motivos).toContain("rival convocante (+1)");
   });
@@ -50,8 +52,8 @@ describe("impacto en la zona", () => {
 describe("eventos el mismo día", () => {
   it("dos eventos medianos el mismo día suben de nivel", async () => {
     const { calcularImpactos } = await import("../src/dominio/impacto.js");
-    const obras = evento({ titulo: "Recital Obras" });                         // bajo solo
-    const hipico = evento({ lugar: "hipico", titulo: "Festival Hípico" });      // medio solo
+    const obras = evento({ titulo: "Recital Obras" }); // bajo solo
+    const hipico = evento({ lugar: "hipico", titulo: "Festival Hípico" }); // medio solo
     const r = calcularImpactos([obras, hipico], (e) => e.titulo);
     expect(r.get("Recital Obras")?.nivel).toBe("medio");
     expect(r.get("Festival Hípico")?.nivel).toBe("medio");
@@ -67,7 +69,9 @@ describe("Selección y ascenso", () => {
   });
 
   it("Defensores de local un sábado es medio", () => {
-    const r = calcularImpacto(evento({ tipo: "futbol", lugar: "defensores", titulo: "Defensores de Belgrano vs Almagro" }));
+    const r = calcularImpacto(
+      evento({ tipo: "futbol", lugar: "defensores", titulo: "Defensores de Belgrano vs Almagro" }),
+    );
     expect(r.nivel).toBe("medio");
   });
 });

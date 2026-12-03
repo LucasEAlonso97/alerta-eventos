@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { aplicarEventos, type Estado, estadoVacio as vacio, registrarAvisos } from "../src/estado/estado.js";
-import { decidirMail } from "../src/notificaciones/politica.js";
 import type { Evento } from "../src/dominio/evento.js";
+import { aplicarEventos, type Estado, registrarAvisos, estadoVacio as vacio } from "../src/estado/estado.js";
+import { decidirMail } from "../src/notificaciones/politica.js";
 
 // Corridas a las 20:07 de Buenos Aires (23:07 UTC)
 const VIERNES = new Date("2026-12-04T23:07:00Z");
@@ -161,7 +161,11 @@ describe("suspensiones", () => {
 describe("clima", () => {
   it("la lluvia puede subir un evento a alto y se menciona en el mail", () => {
     const estado = estadoVacio();
-    const obrasDomingoLluvia = { ...recitalMartes, idExterno: "r3", inicio: new Date("2026-12-06T23:00:00Z") };
+    const obrasDomingoLluvia = {
+      ...recitalMartes,
+      idExterno: "r3",
+      inicio: new Date("2026-12-06T23:00:00Z"),
+    };
     // Sin lluvia: Obras un domingo es bajo -> no hay aviso
     expect(decidirMail(estado, aplicarEventos(estado, [obrasDomingoLluvia], SABADO), SABADO)).toBeNull();
     // Con 80% de lluvia sigue sin llegar a alto (1 + 1 = 2, medio)

@@ -81,7 +81,8 @@ export function aEvento(p: PartidoApi): Evento | null {
 // Valida una respuesta de eventsnext. Los partidos inválidos se descartan con advertencia.
 export function parsearRespuesta(json: unknown): { partidos: PartidoApi[]; advertencias: string[] } {
   const r = RespuestaSchema.safeParse(json);
-  if (!r.success) return { partidos: [], advertencias: [`respuesta inesperada: ${z.prettifyError(r.error)}`] };
+  if (!r.success)
+    return { partidos: [], advertencias: [`respuesta inesperada: ${z.prettifyError(r.error)}`] };
 
   const partidos: PartidoApi[] = [];
   const advertencias: string[] = [];

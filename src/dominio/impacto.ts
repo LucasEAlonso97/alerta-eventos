@@ -4,9 +4,9 @@
 // suma puntos y deja un "motivo", que sirve para entender por qué un evento quedó
 // en el nivel que quedó (y para ajustar las reglas si no estás de acuerdo).
 
+import { diaLocal, ZONA } from "../util/fechas.js";
 import type { TipoEvento } from "./evento.js";
 import { LUGARES } from "./lugares.js";
-import { diaLocal, ZONA } from "../util/fechas.js";
 
 export type Impacto = "bajo" | "medio" | "alto";
 
@@ -21,7 +21,7 @@ export type DatosImpacto = {
   tipo: TipoEvento;
   lugar: string;
   titulo: string;
-  inicio: string;           // ISO
+  inicio: string; // ISO
   horaConfirmada?: boolean;
 };
 
@@ -35,7 +35,7 @@ const RIVALES_CONVOCANTES = ["boca", "racing", "independiente", "san lorenzo", "
 // Lo que se sabe del resto de los eventos (para reglas que dependen de otros)
 export type ContextoImpacto = {
   otrosEventosMismoDia?: number; // otros eventos en la zona el mismo día
-  probabilidadLluvia?: number;   // 0-100, del pronóstico de ese día
+  probabilidadLluvia?: number; // 0-100, del pronóstico de ese día
 };
 
 // Desde qué probabilidad de lluvia se considera que "llueve"
@@ -107,7 +107,6 @@ export const EMOJI_IMPACTO: Record<Impacto, string> = {
   medio: "🟡",
   bajo: "🟢",
 };
-
 
 // Calcula el impacto de cada evento teniendo en cuenta los demás de la lista.
 // Devuelve un mapa clave -> resultado.

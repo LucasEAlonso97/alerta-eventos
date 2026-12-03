@@ -16,7 +16,14 @@ import type { Fuente, ResultadoFuente } from "./fuentes/fuente.js";
 import { indieHoy } from "./fuentes/indiehoy.js";
 import { theSportsDb } from "./fuentes/thesportsdb.js";
 import { type Alerta, actualizarSalud } from "./monitoreo/salud.js";
-import { enviarAlerta, enviarMail, leerConfigMail, renderHtml, renderTexto, textoAlerta } from "./notificaciones/mail.js";
+import {
+  enviarAlerta,
+  enviarMail,
+  leerConfigMail,
+  renderHtml,
+  renderTexto,
+  textoAlerta,
+} from "./notificaciones/mail.js";
 import { decidirMail, nombreLugar, TEXTO_BAJA } from "./notificaciones/politica.js";
 import { generarSitio } from "./publicar/sitio.js";
 import { fechaHoraDeEvento, formatearFechaHora } from "./util/fechas.js";
@@ -74,7 +81,8 @@ function describir(e: Evento): string {
 if (cambios.length === 0) console.log("Sin novedades en las fuentes.");
 for (const c of cambios) {
   if (c.tipo === "nuevo") console.log(`🆕 ${describir(c.evento)}`);
-  else if (c.tipo === "modificado") console.log(`✏️  ${describir(c.evento)}  (cambió: ${c.campos.join(", ")})`);
+  else if (c.tipo === "modificado")
+    console.log(`✏️  ${describir(c.evento)}  (cambió: ${c.campos.join(", ")})`);
   else console.log(`❌ ${c.evento.titulo} — ${TEXTO_BAJA[c.motivo]}`);
 }
 

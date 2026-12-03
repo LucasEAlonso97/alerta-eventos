@@ -19,7 +19,10 @@ describe("monitoreo de fuentes", () => {
     const estado = estadoVacio();
     actualizarSalud(estado, scraper, conAdvertencia, ahora);
     actualizarSalud(estado, scraper, conAdvertencia, ahora);
-    expect(actualizarSalud(estado, scraper, ok(5), ahora)).toEqual({ tipo: "recuperada", fuente: "indiehoy" });
+    expect(actualizarSalud(estado, scraper, ok(5), ahora)).toEqual({
+      tipo: "recuperada",
+      fuente: "indiehoy",
+    });
   });
 
   it("tres corridas sin eventos en un scraper = probablemente cambió el sitio", () => {

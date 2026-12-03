@@ -13,10 +13,13 @@ export const HORAS_ANTES_COMPLICADO = 3;
 const DURACION_HORAS = 3;
 
 function fechaIcs(d: Date): string {
-  return d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, ""); // 20261206T210000Z
+  return d
+    .toISOString()
+    .replace(/[-:]/g, "")
+    .replace(/\.\d{3}/, ""); // 20261206T210000Z
 }
 function textoIcs(s: string): string {
-  return s.replace(/\\/g, "\\\\").replace(/;/g, "\;").replace(/,/g, "\\,").replace(/\n/g, "\\n");
+  return s.replace(/\\/g, "\\\\").replace(/;/g, ";").replace(/,/g, "\\,").replace(/\n/g, "\\n");
 }
 
 // Las líneas de un .ics no deben superar 75 bytes: se cortan y siguen con un espacio
@@ -37,12 +40,18 @@ function plegar(linea: string): string {
 }
 
 export type OpcionesCalendario = {
-  nombre?: string;                     // para calendarios suscriptos
-  impactos?: Record<string, Impacto>;  // si viene, se agrega el emoji y la alarma solo para "alto"
+  nombre?: string; // para calendarios suscriptos
+  impactos?: Record<string, Impacto>; // si viene, se agrega el emoji y la alarma solo para "alto"
 };
 
 export function renderIcs(eventos: EventoGuardado[], ahora: Date, opciones: OpcionesCalendario = {}): string {
-  const lineas = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//alerta-eventos//ES", "METHOD:PUBLISH", "CALSCALE:GREGORIAN"];
+  const lineas = [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//alerta-eventos//ES",
+    "METHOD:PUBLISH",
+    "CALSCALE:GREGORIAN",
+  ];
   if (opciones.nombre) {
     lineas.push(
       `X-WR-CALNAME:${textoIcs(opciones.nombre)}`,

@@ -170,7 +170,14 @@ export function crearIndieHoy(opciones: { pedir?: (url: string) => Promise<strin
         const slugLugar = lugar.idsExternos?.indiehoy;
         if (!slugLugar) continue;
 
-        const listado = parsearListado(await traer(`${BASE}/lugares/${slugLugar}/`), ahora);
+        // Si falla un lugar (404, sitio caído), seguimos con los demás
+        let listado: ItemListado[];
+        try {
+          listado = parsearListado(await traer(`${BASE}/lugares/${slugLugar}/`), ahora);
+        } catch (err) {
+          console.warn(`No se pudo leer el lugar ${slugLugar} en Indie Hoy: ${(err as Error).message}`);
+          continue;
+        }
 
         for (const item of listado) {
           let dia = item.dia;
@@ -210,4 +217,4 @@ export function crearIndieHoy(opciones: { pedir?: (url: string) => Promise<strin
 export const indieHoy = crearIndieHoy();
 
 // TODO: si el detalle dice "EventPostponed", hoy se ignora. Se podría avisar.
-// TODO: Platense y Defensores: buscar si Indie Hoy tiene página de esos lugares.
+// TODO: Indie Hoy no tiene página de Platense ni de Defensores: sus recitales no se ven.

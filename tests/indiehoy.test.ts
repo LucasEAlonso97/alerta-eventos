@@ -106,6 +106,7 @@ describe("adaptador completo (sin red)", () => {
 
     // Si falla un detalle (Néstor en Bloque no está en el fixture), el evento igual aparece
     expect(eventos.some((e) => e.idExterno === "nestor-en-bloque-en-obras")).toBe(true);
+    // Los lugares sin fixture (404) se saltean sin romper el resto
     expect(eventos).toHaveLength(14);
   });
 });

@@ -4,10 +4,14 @@ import type { Fuente } from "./fuente.js";
 
 const BASE = "https://www.thesportsdb.com/api/v1/json/123";
 
-// Equipos a seguir (idTeam de TheSportsDB)
-const EQUIPOS = {
+// Equipos a seguir (idTeam de TheSportsDB). Solo importan sus partidos de local
+// en alguno de nuestros LUGARES (se filtra por idVenue).
+// Para sumar uno: buscalo en /searchteams.php?t=<nombre> y copiá su idTeam.
+const EQUIPOS: Record<string, string> = {
   river: "135171",
   platense: "137775",
+  // seleccion: "",     // TODO: Selección Argentina (cuando juega en el Monumental)
+  // defensores: "",    // TODO: Defensores de Belgrano (y su idVenue en lugares.ts)
 };
 
 // Solo los campos que usamos del JSON de la API

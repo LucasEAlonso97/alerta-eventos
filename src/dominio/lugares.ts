@@ -14,11 +14,23 @@ export const LUGARES: Lugar[] = [
   // ~85.000 personas: cualquier evento lleno corta todo el barrio
   { id: "monumental", nombre: "Estadio Monumental", pesoBase: 4,
     idsExternos: { thesportsdb: "28463", indiehoy: "estadio-river-plate" } },
-  // Estadio mediano, en el límite con Vicente López
+  // ~28.500 personas, cruzando la General Paz
   { id: "platense", nombre: "Estadio de Platense", pesoBase: 2,
     idsExternos: { thesportsdb: "20052" } },
-  // Estadio cubierto, unas miles de personas: se nota sobre Libertador
+  // Al lado del Monumental: festivales al aire libre
+  { id: "hipico", nombre: "Estadio Hípico Argentino", pesoBase: 2,
+    idsExternos: { indiehoy: "estadio-hipico-argentino" } },
+  // Costanera, Núñez: festivales
+  { id: "parque-ninos", nombre: "Parque de los Niños", pesoBase: 2,
+    idsExternos: { indiehoy: "parque-de-los-ninos" } },
+  // Libertador al 5600
+  { id: "club-ciudad", nombre: "Club Ciudad de Buenos Aires", pesoBase: 2,
+    idsExternos: { indiehoy: "club-ciudad-de-buenos-aires" } },
+  // Estadio cubierto, ~4.700 personas en recitales: se nota sobre Libertador
   { id: "obras", nombre: "Estadio Obras", pesoBase: 1,
     idsExternos: { indiehoy: "estadio-obras-sanitarias" } },
+  // Villa Martelli: festivales grandes, pero más lejos
+  { id: "tecnopolis", nombre: "Tecnópolis", pesoBase: 1,
+    idsExternos: { indiehoy: "tecnopolis" } },
   { id: "defensores", nombre: "Estadio de Defensores de Belgrano", pesoBase: 1 },
 ];

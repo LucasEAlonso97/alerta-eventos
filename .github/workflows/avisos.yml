@@ -1,14 +1,12 @@
 # Corre todos los días a las 20:07 de Buenos Aires: consulta las fuentes,
-# manda el mail si corresponde y commitea el estado actualizado.
+# manda el mail si corresponde, commitea el estado y publica la página y el
+# calendario en GitHub Pages.
 name: avisos
 
 on:
   schedule:
     - cron: "7 23 * * *"   # 23:07 UTC = 20:07 en Buenos Aires
   workflow_dispatch: {}    # botón "Run workflow" para correrlo a mano
-
-permissions:
-  contents: write          # para poder commitear data/estado.json
 
 # Nunca dos corridas a la vez (evita mails duplicados y conflictos en el estado)
 concurrency:
@@ -19,6 +17,8 @@ jobs:
   correr:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: write          # para commitear data/estado.json
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -32,6 +32,7 @@ jobs:
           GMAIL_USER: ${{ secrets.GMAIL_USER }}
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
           MAIL_DESTINO: ${{ secrets.MAIL_DESTINO }}
+          MAIL_ADMIN: ${{ secrets.MAIL_ADMIN }}   # opcional: por defecto, GMAIL_USER
       # Si el paso anterior falla (por ejemplo, no se pudo mandar el mail),
       # este no corre: el estado no se guarda y mañana se reintenta.
       - name: Guardar estado
@@ -46,3 +47,22 @@ jobs:
           git commit -m "estado: $(TZ=America/Argentina/Buenos_Aires date +%F)"
           git pull --rebase
           git push
+      - name: Preparar sitio
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+
+  # Publica la página y el calendario. Está en un job aparte: si Pages falla
+  # (por ejemplo, no está activado), los avisos ya salieron igual.
+  publicar:
+    needs: correr
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4

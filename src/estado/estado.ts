@@ -5,6 +5,8 @@ const RUTA = "data/estado.json";
 
 // Cuántos días guardamos un evento después de que pasó (para no crecer infinito)
 const DIAS_RETENCION = 7;
+// Los avisos se guardan más tiempo: sirven para saber si un evento ya se mencionó
+const DIAS_RETENCION_AVISOS = 30;
 
 // Cómo se guarda un evento en el JSON (las fechas como texto ISO)
 export type EventoGuardado = {
@@ -18,9 +20,17 @@ export type EventoGuardado = {
   vistoUltimaVez: string;
 };
 
+// Registro de cada aviso enviado. Es lo que garantiza que nunca se mande dos veces
+// lo mismo, aunque el script corra más de una vez el mismo día.
+export type Aviso = {
+  id: string;         // ej: "previo:thesportsdb:2635157:2026-12-06", "semanal:2026-12-06"
+  enviado: string;    // ISO
+  eventos: string[];  // claves de los eventos que se mencionaron
+};
+
 export type Estado = {
   eventos: Record<string, EventoGuardado>; // clave -> evento
-  avisos: unknown[];                         // Paso 3
+  avisos: Aviso[];
 };
 
 export type Cambio =
@@ -35,7 +45,8 @@ export function clave(e: Pick<Evento, "fuente" | "idExterno">): string {
 export async function cargarEstado(): Promise<Estado> {
   try {
     const texto = await readFile(RUTA, "utf8");
-    return JSON.parse(texto) as Estado;
+    const estado = JSON.parse(texto) as Partial<Estado>;
+    return { eventos: estado.eventos ?? {}, avisos: estado.avisos ?? [] };
   } catch (err) {
     // Si el archivo no existe todavía, arrancamos vacío
     if ((err as NodeJS.ErrnoException).code === "ENOENT") {
@@ -93,15 +104,41 @@ export function aplicarEventos(estado: Estado, eventos: Evento[], ahora: Date): 
   return cambios;
 }
 
-// Borra los eventos que terminaron hace más de DIAS_RETENCION días
+export function yaEnviado(estado: Estado, idAviso: string): boolean {
+  return estado.avisos.some((a) => a.id === idAviso);
+}
+
+// ¿Tu vieja ya recibió algún mail que mencionara este evento?
+export function fueMencionado(estado: Estado, claveEvento: string): boolean {
+  return estado.avisos.some((a) => a.eventos.includes(claveEvento));
+}
+
+export function registrarAvisos(
+  estado: Estado,
+  ids: string[],
+  eventos: string[],
+  ahora: Date,
+): void {
+  const enviado = ahora.toISOString();
+  for (const id of ids) {
+    estado.avisos.push({ id, enviado, eventos });
+  }
+}
+
+// Borra eventos que pasaron hace más de DIAS_RETENCION días,
+// y avisos de hace más de DIAS_RETENCION_AVISOS días.
 export function limpiarViejos(estado: Estado, ahora: Date): number {
-  const limite = ahora.getTime() - DIAS_RETENCION * 24 * 60 * 60 * 1000;
+  const dia = 24 * 60 * 60 * 1000;
+  const limiteEventos = ahora.getTime() - DIAS_RETENCION * dia;
+  const limiteAvisos = ahora.getTime() - DIAS_RETENCION_AVISOS * dia;
+
   let borrados = 0;
   for (const [k, e] of Object.entries(estado.eventos)) {
-    if (new Date(e.inicio).getTime() < limite) {
+    if (new Date(e.inicio).getTime() < limiteEventos) {
       delete estado.eventos[k];
       borrados++;
     }
   }
+  estado.avisos = estado.avisos.filter((a) => new Date(a.enviado).getTime() >= limiteAvisos);
   return borrados;
 }

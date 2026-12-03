@@ -1,5 +1,6 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { theSportsDb } from "./fuentes/thesportsdb.js";
+import { indieHoy } from "./fuentes/indiehoy.js";
 import type { Evento } from "./dominio/evento.js";
 import {
   aplicarEventos,
@@ -10,16 +11,17 @@ import {
 } from "./estado/estado.js";
 import { decidirMail, nombreLugar } from "./notificaciones/politica.js";
 import { enviarMail, leerConfigMail, renderHtml, renderTexto } from "./notificaciones/mail.js";
-import { formatearFechaHora } from "./util/fechas.js";
+import { fechaHoraDeEvento, formatearFechaHora } from "./util/fechas.js";
 
-const fuentes = [theSportsDb];
+const fuentes = [theSportsDb, indieHoy];
 
 // Para simular otro momento: AHORA="2026-12-05T23:07:00Z" npm start
 const ahora = process.env.AHORA ? new Date(process.env.AHORA) : new Date();
 const enCI = process.env.CI === "true";
 
 function describir(e: Evento): string {
-  return `${e.titulo} — ${formatearFechaHora(e.inicio)} — ${nombreLugar(e.lugar)}`;
+  const guardado = { inicio: e.inicio.toISOString(), horaConfirmada: e.horaConfirmada };
+  return `${e.titulo} — ${fechaHoraDeEvento(guardado)} — ${nombreLugar(e.lugar)}`;
 }
 
 console.log(`Corrida: ${formatearFechaHora(ahora)} (hora de Buenos Aires)`);

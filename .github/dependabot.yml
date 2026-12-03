@@ -1,0 +1,16 @@
+# Mantiene las dependencias al día con un PR semanal (agrupado para no llenar de PRs).
+# El CI corre los tests en cada PR: si pasan, se puede mergear tranquilo.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      dependencias:
+        patterns: ["*"]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

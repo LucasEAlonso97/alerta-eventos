@@ -2,7 +2,7 @@
 
 import nodemailer from "nodemailer";
 import { clave, type EventoGuardado } from "../estado/estado.js";
-import { formatearDia, formatearFechaHora, formatearHora } from "../util/fechas.js";
+import { diaLocal, fechaHoraDeEvento, formatearDia, formatearHora, horaDeEvento, sumarDias } from "../util/fechas.js";
 import { nombreLugar, type ContenidoMail } from "./politica.js";
 
 // Cuántas horas antes del evento estimamos que se complica la zona
@@ -29,16 +29,23 @@ export function leerConfigMail(env = process.env): ConfigMail | null {
 
 // ---------- contenido ----------
 
-function desdeCuando(e: EventoGuardado): string {
+function desdeCuando(e: EventoGuardado): string | null {
+  if (e.horaConfirmada === false) return null;
   const inicio = new Date(e.inicio);
   const complicado = new Date(inicio.getTime() - HORAS_ANTES_COMPLICADO * 3600_000);
   return formatearHora(complicado);
 }
 
 function lineaEvento(e: EventoGuardado, conDia: boolean): string {
-  const inicio = new Date(e.inicio);
-  const cuando = conDia ? formatearFechaHora(inicio) : formatearHora(inicio);
+  const cuando = conDia ? fechaHoraDeEvento(e) : horaDeEvento(e);
   return `${e.titulo} — ${cuando} — ${nombreLugar(e.lugar)}`;
+}
+
+function textoComplicado(e: EventoGuardado): string {
+  const desde = desdeCuando(e);
+  return desde
+    ? `La zona se complica desde las ${desde} aprox.`
+    : "Todavía no confirmaron la hora: ojo durante la tarde y la noche.";
 }
 
 export function renderTexto(m: ContenidoMail): string {
@@ -48,7 +55,7 @@ export function renderTexto(m: ContenidoMail): string {
     partes.push("⚠️ CAMBIOS");
     for (const c of m.cambios) {
       partes.push(`• ${lineaEvento(c.evento, true)}`);
-      partes.push(`  Antes: ${formatearFechaHora(new Date(c.antes.inicio))} — ${nombreLugar(c.antes.lugar)}`);
+      partes.push(`  Antes: ${fechaHoraDeEvento(c.antes)} — ${nombreLugar(c.antes.lugar)}`);
     }
     partes.push("");
   }
@@ -57,7 +64,7 @@ export function renderTexto(m: ContenidoMail): string {
     partes.push("🔴 MAÑANA");
     for (const e of m.manana) {
       partes.push(`• ${lineaEvento(e, false)}`);
-      partes.push(`  La zona se complica desde las ${desdeCuando(e)} aprox.`);
+      partes.push(`  ${textoComplicado(e)}`);
     }
     partes.push("");
   }
@@ -94,19 +101,19 @@ export function renderHtml(m: ContenidoMail): string {
   const cambios = m.cambios.map((c) =>
     fila(
       esc(c.evento.titulo),
-      `Ahora: <b>${esc(formatearFechaHora(new Date(c.evento.inicio)))}</b> — ${esc(nombreLugar(c.evento.lugar))}`,
-      `Antes: ${esc(formatearFechaHora(new Date(c.antes.inicio)))} — ${esc(nombreLugar(c.antes.lugar))}`,
+      `Ahora: <b>${esc(fechaHoraDeEvento(c.evento))}</b> — ${esc(nombreLugar(c.evento.lugar))}`,
+      `Antes: ${esc(fechaHoraDeEvento(c.antes))} — ${esc(nombreLugar(c.antes.lugar))}`,
     ),
   );
   const manana = m.manana.map((e) =>
     fila(
       esc(e.titulo),
-      `${esc(formatearDia(new Date(e.inicio)))}, <b>${esc(formatearHora(new Date(e.inicio)))}</b> — ${esc(nombreLugar(e.lugar))}`,
-      `La zona se complica desde las ${esc(desdeCuando(e))} aprox.`,
+      `${esc(formatearDia(new Date(e.inicio)))}, <b>${esc(horaDeEvento(e))}</b> — ${esc(nombreLugar(e.lugar))}`,
+      esc(textoComplicado(e)),
     ),
   );
   const semana = m.semana.map((e) =>
-    fila(esc(e.titulo), `${esc(formatearFechaHora(new Date(e.inicio)))} — ${esc(nombreLugar(e.lugar))}`),
+    fila(esc(e.titulo), `${esc(fechaHoraDeEvento(e))} — ${esc(nombreLugar(e.lugar))}`),
   );
 
   return `<!doctype html><html><body style="margin:0;padding:16px;font-family:Arial,Helvetica,sans-serif;color:#222;max-width:560px">
@@ -137,17 +144,26 @@ export function renderIcs(eventos: EventoGuardado[], ahora: Date): string | null
       "BEGIN:VEVENT",
       `UID:${clave(e)}@alerta-eventos`,
       `DTSTAMP:${fechaIcs(ahora)}`,
-      `DTSTART:${fechaIcs(inicio)}`,
-      `DTEND:${fechaIcs(new Date(inicio.getTime() + DURACION_HORAS * 3600_000))}`,
       `SUMMARY:${textoIcs(e.titulo)}`,
       `LOCATION:${textoIcs(nombreLugar(e.lugar))}`,
-      "BEGIN:VALARM",
-      `TRIGGER:-PT${HORAS_ANTES_COMPLICADO}H`,
-      "ACTION:DISPLAY",
-      `DESCRIPTION:${textoIcs(`Se complica la zona: ${e.titulo}`)}`,
-      "END:VALARM",
-      "END:VEVENT",
     );
+    if (e.horaConfirmada === false) {
+      // Sin hora: evento de día completo, sin alarma
+      const dia = diaLocal(inicio).replace(/-/g, "");
+      const siguiente = sumarDias(diaLocal(inicio), 1).replace(/-/g, "");
+      lineas.push(`DTSTART;VALUE=DATE:${dia}`, `DTEND;VALUE=DATE:${siguiente}`);
+    } else {
+      lineas.push(
+        `DTSTART:${fechaIcs(inicio)}`,
+        `DTEND:${fechaIcs(new Date(inicio.getTime() + DURACION_HORAS * 3600_000))}`,
+        "BEGIN:VALARM",
+        `TRIGGER:-PT${HORAS_ANTES_COMPLICADO}H`,
+        "ACTION:DISPLAY",
+        `DESCRIPTION:${textoIcs(`Se complica la zona: ${e.titulo}`)}`,
+        "END:VALARM",
+      );
+    }
+    lineas.push("END:VEVENT");
   }
   lineas.push("END:VCALENDAR");
   return lineas.join("\r\n") + "\r\n";

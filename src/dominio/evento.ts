@@ -8,4 +8,7 @@ export type Evento = {
   lugar: string;      // id de un lugar de lugares.ts: "monumental", "obras", ...
   inicio: Date;
   tipo: TipoEvento;
+  // false = se sabe el día pero no la hora (inicio tiene una hora provisoria).
+  // Si no viene, se asume true.
+  horaConfirmada?: boolean;
 };

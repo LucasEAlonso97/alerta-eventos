@@ -17,11 +17,11 @@ import {
   type EventoGuardado,
 } from "../estado/estado.js";
 import { LUGARES } from "../dominio/lugares.js";
-import { diaDeSemana, diaLocal, formatearHora, sumarDias } from "../util/fechas.js";
+import { diaDeSemana, diaLocal, horaDeEvento, sumarDias } from "../util/fechas.js";
 
 export type CambioMail = {
   evento: EventoGuardado;
-  antes: { inicio: string; lugar: string };
+  antes: { inicio: string; lugar: string; horaConfirmada?: boolean };
 };
 
 export type ContenidoMail = {
@@ -72,7 +72,7 @@ export function decidirMail(estado: Estado, cambios: Cambio[], ahora: Date): Con
     if (!fueMencionado(estado, clave(ahoraGuardado))) continue; // si no lo conocía, no es "cambio" para ella
     const id = idCambio(ahoraGuardado);
     if (yaEnviado(estado, id)) continue;
-    cambiosMail.push({ evento: ahoraGuardado, antes: { inicio: c.antes.inicio, lugar: c.antes.lugar } });
+    cambiosMail.push({ evento: ahoraGuardado, antes: { inicio: c.antes.inicio, lugar: c.antes.lugar, horaConfirmada: c.antes.horaConfirmada } });
     idsAviso.push(id);
   }
   const conCambio = new Set(cambiosMail.map((c) => clave(c.evento)));
@@ -128,7 +128,9 @@ function armarAsunto(
   semana: EventoGuardado[],
 ): string {
   const corto = (e: EventoGuardado) =>
-    `${e.titulo} a las ${formatearHora(new Date(e.inicio))} (${nombreLugar(e.lugar)})`;
+    e.horaConfirmada === false
+      ? `${e.titulo} (${nombreLugar(e.lugar)})`
+      : `${e.titulo} a las ${horaDeEvento(e)} (${nombreLugar(e.lugar)})`;
 
   const primerCambio = cambios[0];
   if (primerCambio) {

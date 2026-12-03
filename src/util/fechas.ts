@@ -47,3 +47,19 @@ export function formatearDia(d: Date): string {
 export function formatearFechaHora(d: Date): string {
   return `${formatearDia(d)}, ${formatearHora(d)}`;
 }
+
+// Arma un Date a partir de día y hora de Buenos Aires.
+// Argentina usa UTC-3 todo el año (no tiene horario de verano desde 2009).
+export function fechaLocal(dia: string, hora = "00:00"): Date {
+  return new Date(`${dia}T${hora}:00-03:00`);
+}
+
+// Hora para mostrar de un evento guardado: "18:00" o "hora a confirmar"
+export function horaDeEvento(e: { inicio: string; horaConfirmada?: boolean }): string {
+  return e.horaConfirmada === false ? "hora a confirmar" : formatearHora(new Date(e.inicio));
+}
+
+// "domingo 6/12, 18:00" o "domingo 6/12, hora a confirmar"
+export function fechaHoraDeEvento(e: { inicio: string; horaConfirmada?: boolean }): string {
+  return `${formatearDia(new Date(e.inicio))}, ${horaDeEvento(e)}`;
+}

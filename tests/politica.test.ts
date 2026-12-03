@@ -99,3 +99,23 @@ describe("política de envío", () => {
     expect(mailMartes?.manana.map((e) => e.titulo)).toEqual(["River Plate vs Independiente"]);
   });
 });
+
+describe("hora a confirmar", () => {
+  const recital: Evento = {
+    fuente: "indiehoy",
+    idExterno: "recital",
+    titulo: "Recital",
+    lugar: "obras",
+    inicio: new Date("2026-12-05T23:00:00Z"), // sábado 20:00 provisorio
+    tipo: "recital",
+    horaConfirmada: false,
+  };
+
+  it("cuando se confirma la hora el mismo día, no lo avisa como cambio", () => {
+    const estado = estadoVacio();
+    const mail = correr(estado, [recital], VIERNES); // aviso del día anterior, sin hora
+    expect(mail?.asunto).toBe("🔴 Mañana: Recital (Estadio Obras)");
+    const confirmado = { ...recital, inicio: new Date("2026-12-05T22:00:00Z"), horaConfirmada: true };
+    expect(correr(estado, [confirmado], new Date("2026-12-05T13:00:00Z"))).toBeNull();
+  });
+});

@@ -1,5 +1,6 @@
 import { readFile, writeFile } from "node:fs/promises";
 import type { Evento } from "../dominio/evento.js";
+import { diaLocal } from "../util/fechas.js";
 
 const RUTA = "data/estado.json";
 
@@ -16,6 +17,7 @@ export type EventoGuardado = {
   lugar: string;
   inicio: string;        // ISO, ej: "2026-12-06T21:00:00.000Z"
   tipo: Evento["tipo"];
+  horaConfirmada?: boolean; // ausente = true (compatibilidad con estados viejos)
   vistoPrimeraVez: string;
   vistoUltimaVez: string;
 };
@@ -81,7 +83,13 @@ export function aplicarEventos(estado: Estado, eventos: Evento[], ahora: Date): 
       cambios.push({ tipo: "nuevo", evento: e });
     } else {
       const campos: string[] = [];
-      if (antes.inicio !== e.inicio.toISOString()) campos.push("inicio");
+      const seConfirmoLaHora =
+        antes.horaConfirmada === false &&
+        e.horaConfirmada !== false &&
+        diaLocal(new Date(antes.inicio)) === diaLocal(e.inicio);
+      // Pasar de "hora a confirmar" a una hora concreta el mismo día no es un cambio:
+      // es información nueva, no una reprogramación.
+      if (antes.inicio !== e.inicio.toISOString() && !seConfirmoLaHora) campos.push("inicio");
       if (antes.lugar !== e.lugar) campos.push("lugar");
       if (antes.titulo !== e.titulo) campos.push("titulo");
       if (campos.length > 0) {
@@ -96,6 +104,7 @@ export function aplicarEventos(estado: Estado, eventos: Evento[], ahora: Date): 
       lugar: e.lugar,
       inicio: e.inicio.toISOString(),
       tipo: e.tipo,
+      ...(e.horaConfirmada === false ? { horaConfirmada: false } : {}),
       vistoPrimeraVez: antes?.vistoPrimeraVez ?? ahoraIso,
       vistoUltimaVez: ahoraIso,
     };

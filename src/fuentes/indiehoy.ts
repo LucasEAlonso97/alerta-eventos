@@ -9,10 +9,10 @@
 // de los próximos DIAS_DETALLE días, que es cuando la hora importa para el mail.
 
 import * as cheerio from "cheerio";
-import type { Evento } from "../dominio/evento.js";
+import type { EstadoEvento, Evento } from "../dominio/evento.js";
 import { LUGARES } from "../dominio/lugares.js";
 import { diaDeSemana, diaLocal, fechaLocal, sumarDias } from "../util/fechas.js";
-import type { Fuente } from "./fuente.js";
+import type { Fuente, ResultadoFuente } from "./fuente.js";
 
 const BASE = "https://indiehoy.com";
 const DIAS_DETALLE = 8;
@@ -89,7 +89,7 @@ export function parsearListado(html: string, ahora: Date): ItemListado[] {
 export type Detalle = {
   dia?: string;       // "YYYY-MM-DD"
   hora?: string;      // "HH:MM"
-  cancelado?: boolean;
+  estado?: EstadoEvento;
 };
 
 // Busca "a las 19 h", "a las 21:30", "a las 20.30 hs", "a las 21 horas"
@@ -133,7 +133,8 @@ export function parsearDetalle(html: string): Detalle {
     // Si algún día startDate trae hora ("2026-12-05T19:00"), la usamos
     const hora = e.startDate?.match(/T(\d{2}):(\d{2})/);
     if (hora && !detalle.hora) detalle.hora = `${hora[1]}:${hora[2]}`;
-    if (e.eventStatus?.includes("EventCancelled")) detalle.cancelado = true;
+    if (e.eventStatus?.includes("EventCancelled")) detalle.estado = "cancelado";
+    else if (e.eventStatus?.includes("EventPostponed")) detalle.estado = "suspendido";
   }
 
   // La hora casi siempre está solo en el texto
@@ -160,11 +161,14 @@ export function crearIndieHoy(opciones: { pedir?: (url: string) => Promise<strin
 
   return {
     nombre: "indiehoy",
+    puedeEstarVacia: false, // entre todos los lugares siempre hay algo; si no, se rompió el scraper
 
-    async obtenerEventos() {
+    async obtenerEventos(): Promise<ResultadoFuente> {
       const ahora = reloj();
       const limiteDetalle = sumarDias(diaLocal(ahora), DIAS_DETALLE);
       const eventos: Evento[] = [];
+      const advertencias: string[] = [];
+      const lugaresCompletos: string[] = [];
 
       for (const lugar of LUGARES) {
         const slugLugar = lugar.idsExternos?.indiehoy;
@@ -175,24 +179,26 @@ export function crearIndieHoy(opciones: { pedir?: (url: string) => Promise<strin
         try {
           listado = parsearListado(await traer(`${BASE}/lugares/${slugLugar}/`), ahora);
         } catch (err) {
-          console.warn(`No se pudo leer el lugar ${slugLugar} en Indie Hoy: ${(err as Error).message}`);
+          advertencias.push(`no se pudo leer el lugar ${slugLugar}: ${(err as Error).message}`);
           continue;
         }
+        lugaresCompletos.push(lugar.id);
 
         for (const item of listado) {
           let dia = item.dia;
           let hora: string | undefined;
+          let estado: EstadoEvento = "programado";
 
           if (item.dia <= limiteDetalle) {
             await esperar(pausa);
             try {
               const detalle = parsearDetalle(await traer(item.url));
-              if (detalle.cancelado) continue;
               dia = detalle.dia ?? dia;
               hora = detalle.hora;
+              estado = detalle.estado ?? estado;
             } catch (err) {
               // Si falla el detalle, seguimos con lo del listado
-              console.warn(`No se pudo leer ${item.url}: ${(err as Error).message}`);
+              advertencias.push(`no se pudo leer ${item.url}: ${(err as Error).message}`);
             }
           }
 
@@ -204,17 +210,17 @@ export function crearIndieHoy(opciones: { pedir?: (url: string) => Promise<strin
             inicio: fechaLocal(dia, hora ?? HORA_PROVISORIA),
             tipo: "recital",
             horaConfirmada: hora !== undefined,
+            estado,
           });
         }
         await esperar(pausa);
       }
 
-      return eventos;
+      return { eventos, advertencias, lugaresCompletos };
     },
   };
 }
 
 export const indieHoy = crearIndieHoy();
 
-// TODO: si el detalle dice "EventPostponed", hoy se ignora. Se podría avisar.
 // TODO: Indie Hoy no tiene página de Platense ni de Defensores: sus recitales no se ven.

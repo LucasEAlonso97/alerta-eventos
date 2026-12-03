@@ -93,7 +93,7 @@ describe("adaptador completo (sin red)", () => {
       },
     });
 
-    const eventos = await fuente.obtenerEventos();
+    const { eventos, advertencias, lugaresCompletos } = await fuente.obtenerEventos();
     const caesar = eventos.find((e) => e.idExterno === "daniel-caesar-en-argentina");
     expect(caesar?.lugar).toBe("obras");
     expect(caesar?.horaConfirmada).toBe(true);
@@ -106,7 +106,9 @@ describe("adaptador completo (sin red)", () => {
 
     // Si falla un detalle (Néstor en Bloque no está en el fixture), el evento igual aparece
     expect(eventos.some((e) => e.idExterno === "nestor-en-bloque-en-obras")).toBe(true);
-    // Los lugares sin fixture (404) se saltean sin romper el resto
+    // Los lugares sin fixture (404) se saltean sin romper el resto, pero quedan como advertencia
     expect(eventos).toHaveLength(14);
+    expect(lugaresCompletos).toEqual(["monumental", "obras"]);
+    expect(advertencias.some((a) => a.includes("tecnopolis"))).toBe(true);
   });
 });

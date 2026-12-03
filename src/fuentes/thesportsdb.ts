@@ -1,8 +1,13 @@
-import type { Evento } from "../dominio/evento.js";
+// Fuente de fútbol: API gratuita de TheSportsDB (https://www.thesportsdb.com).
+
+import { z } from "zod";
+import type { EstadoEvento, Evento } from "../dominio/evento.js";
 import { LUGARES } from "../dominio/lugares.js";
-import type { Fuente } from "./fuente.js";
+import { fechaLocal } from "../util/fechas.js";
+import type { Fuente, ResultadoFuente } from "./fuente.js";
 
 const BASE = "https://www.thesportsdb.com/api/v1/json/123";
+const HORA_PROVISORIA = "20:00";
 
 // Equipos a seguir (idTeam de TheSportsDB). Solo importan sus partidos de local
 // en alguno de nuestros LUGARES (se filtra por idVenue).
@@ -10,67 +15,121 @@ const BASE = "https://www.thesportsdb.com/api/v1/json/123";
 const EQUIPOS: Record<string, string> = {
   river: "135171",
   platense: "137775",
-  seleccion: "134509",  // Selección Argentina: solo cuenta cuando juega en el Monumental
+  seleccion: "134509", // Selección Argentina: solo cuenta cuando juega en el Monumental
   defensores: "137779", // Defensores de Belgrano (Primera Nacional)
 };
 
-// Solo los campos que usamos del JSON de la API
-type PartidoApi = {
-  idEvent: string;
-  strEvent: string;
-  dateEvent: string;     // "2026-12-06"  (UTC)
-  strTime: string;       // "21:00:00"    (UTC)
-  idVenue: string | null;
-};
+// Solo validamos los campos que usamos. Si la API cambia la forma, nos enteramos
+// con un error claro en vez de meter datos rotos.
+const PartidoSchema = z.object({
+  idEvent: z.string(),
+  strEvent: z.string(),
+  dateEvent: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), // UTC
+  strTime: z.string().nullish(), // "21:00:00" UTC
+  dateEventLocal: z.string().nullish(),
+  strTimeLocal: z.string().nullish(),
+  idVenue: z.string().nullish(),
+  strStatus: z.string().nullish(),
+  strPostponed: z.string().nullish(),
+});
+const RespuestaSchema = z.object({ events: z.array(z.unknown()).nullable() });
 
-// La API manda la fecha/hora en UTC pero SIN la "Z".
-// Se la agregamos para que se interprete igual en cualquier máquina.
-function aFechaUtc(fecha: string, hora: string): Date {
-  return new Date(`${fecha}T${hora}Z`);
+export type PartidoApi = z.infer<typeof PartidoSchema>;
+
+function esMedianoche(hora: string | null | undefined): boolean {
+  return !hora || hora.startsWith("00:00");
 }
 
-function lugarPorVenue(idVenue: string | null) {
-  return LUGARES.find((l) => l.idsExternos?.thesportsdb === idVenue);
+// Cuando la AFA todavía no confirmó el horario, la API deja la hora en 00:00.
+// Pero un partido real a las 21:00 de Buenos Aires TAMBIÉN es 00:00 UTC.
+// Se distinguen por la hora local: si es 21:00, el partido es real.
+// Si no hay hora local para desempatar, preferimos "hora a confirmar" antes que una hora inventada.
+export function horaConfirmada(p: PartidoApi): boolean {
+  return !(esMedianoche(p.strTime) && esMedianoche(p.strTimeLocal));
 }
 
-async function proximosDeEquipo(idTeam: string): Promise<PartidoApi[]> {
-  const res = await fetch(`${BASE}/eventsnext.php?id=${idTeam}`);
-  if (!res.ok) {
-    throw new Error(`TheSportsDB respondió ${res.status} para el equipo ${idTeam}`);
+export function estadoDePartido(p: PartidoApi): EstadoEvento {
+  const status = p.strStatus ?? "";
+  if (/cancel|canc|abandon|awarded/i.test(status)) return "cancelado";
+  if (p.strPostponed === "yes" || /postpon|pst|suspend|delay/i.test(status)) return "suspendido";
+  return "programado";
+}
+
+export function aEvento(p: PartidoApi): Evento | null {
+  const lugar = LUGARES.find((l) => l.idsExternos?.thesportsdb === p.idVenue);
+  if (!lugar) return null; // de visitante o en otro estadio: no nos importa
+
+  const confirmada = horaConfirmada(p);
+  // La API manda la fecha/hora en UTC pero SIN la "Z": se la agregamos para que se
+  // interprete igual en cualquier máquina.
+  const inicio = confirmada
+    ? new Date(`${p.dateEvent}T${p.strTime}Z`)
+    : fechaLocal(p.dateEventLocal ?? p.dateEvent, HORA_PROVISORIA);
+
+  return {
+    fuente: "thesportsdb",
+    idExterno: p.idEvent,
+    titulo: p.strEvent,
+    lugar: lugar.id,
+    inicio,
+    tipo: "futbol",
+    ...(confirmada ? {} : { horaConfirmada: false }),
+    estado: estadoDePartido(p),
+  };
+}
+
+// Valida una respuesta de eventsnext. Los partidos inválidos se descartan con advertencia.
+export function parsearRespuesta(json: unknown): { partidos: PartidoApi[]; advertencias: string[] } {
+  const r = RespuestaSchema.safeParse(json);
+  if (!r.success) return { partidos: [], advertencias: [`respuesta inesperada: ${z.prettifyError(r.error)}`] };
+
+  const partidos: PartidoApi[] = [];
+  const advertencias: string[] = [];
+  for (const crudo of r.data.events ?? []) {
+    const p = PartidoSchema.safeParse(crudo);
+    if (p.success) partidos.push(p.data);
+    else advertencias.push(`partido con formato inesperado: ${z.prettifyError(p.error)}`);
   }
-  const json = (await res.json()) as { events: PartidoApi[] | null };
-  return json.events ?? []; // sin partidos programados viene null
+  return { partidos, advertencias };
 }
 
-export const theSportsDb: Fuente = {
-  nombre: "thesportsdb",
+export function crearTheSportsDb(opciones: { pedir?: (url: string) => Promise<unknown> } = {}): Fuente {
+  const pedir =
+    opciones.pedir ??
+    (async (url: string) => {
+      const res = await fetch(url, { signal: AbortSignal.timeout(30_000) });
+      if (!res.ok) throw new Error(`respondió ${res.status}`);
+      return res.json();
+    });
 
-  async obtenerEventos() {
-    // Map por idEvent: si River juega contra Platense, el partido aparece
-    // en las dos consultas pero queda una sola vez.
-    const porId = new Map<string, Evento>();
+  return {
+    nombre: "thesportsdb",
+    puedeEstarVacia: true, // en el receso no hay partidos, y está bien
 
-    for (const idTeam of Object.values(EQUIPOS)) {
-      const partidos = await proximosDeEquipo(idTeam);
+    async obtenerEventos(): Promise<ResultadoFuente> {
+      // Map por idEvent: si River juega contra Platense, el partido aparece
+      // en las dos consultas pero queda una sola vez.
+      const porId = new Map<string, Evento>();
+      const advertencias: string[] = [];
 
-      for (const p of partidos) {
-        const lugar = lugarPorVenue(p.idVenue);
-        if (!lugar) continue; // de visitante o en otro estadio: no nos importa
-
-        porId.set(p.idEvent, {
-          fuente: "thesportsdb",
-          idExterno: p.idEvent,
-          titulo: p.strEvent,
-          lugar: lugar.id,
-          inicio: aFechaUtc(p.dateEvent, p.strTime),
-          tipo: "futbol",
-        });
+      for (const [nombre, idTeam] of Object.entries(EQUIPOS)) {
+        try {
+          const r = parsearRespuesta(await pedir(`${BASE}/eventsnext.php?id=${idTeam}`));
+          advertencias.push(...r.advertencias.map((a) => `${nombre}: ${a}`));
+          for (const p of r.partidos) {
+            const e = aEvento(p);
+            if (e) porId.set(p.idEvent, e);
+          }
+        } catch (err) {
+          advertencias.push(`${nombre}: ${(err as Error).message}`);
+        }
       }
-    }
 
-    return [...porId.values()];
-  },
-};
+      // eventsnext devuelve solo los próximos partidos (y el plan gratis recorta):
+      // nunca es un listado completo, así que no marcamos lugares completos.
+      return { eventos: [...porId.values()], advertencias, lugaresCompletos: [] };
+    },
+  };
+}
 
-// TODO: el plan gratis devuelve pocos partidos por equipo. Si en plena temporada
-// un equipo juega dos veces en la semana, el resumen semanal puede no ver el segundo.
+export const theSportsDb = crearTheSportsDb();

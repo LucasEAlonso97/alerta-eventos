@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aplicarEventos, registrarAvisos, type Estado } from "../src/estado/estado.js";
+import { aplicarEventos, type Estado, estadoVacio as vacio, registrarAvisos } from "../src/estado/estado.js";
 import { decidirMail } from "../src/notificaciones/politica.js";
 import type { Evento } from "../src/dominio/evento.js";
 
@@ -27,7 +27,7 @@ const recitalMartes: Evento = {
 };
 
 function estadoVacio(): Estado {
-  return { eventos: {}, avisos: [] };
+  return vacio();
 }
 
 // Simula una corrida completa: aplica eventos, decide y "envía"
@@ -122,5 +122,53 @@ describe("hora a confirmar", () => {
     expect(mail?.asunto).toBe("🔴 Mañana: Recital (Estadio Monumental)");
     const confirmado = { ...recital, inicio: new Date("2026-12-05T22:00:00Z"), horaConfirmada: true };
     expect(correr(estado, [confirmado], new Date("2026-12-05T13:00:00Z"))).toBeNull();
+  });
+});
+
+describe("suspensiones", () => {
+  it("avisa si se suspende algo que tu vieja ya conocía", () => {
+    const estado = estadoVacio();
+    correr(estado, [river], SABADO);
+    const domingoMediodia = new Date("2026-12-06T15:00:00Z");
+    const mail = correr(estado, [{ ...river, estado: "suspendido" }], domingoMediodia);
+    expect(mail?.bajas).toHaveLength(1);
+    expect(mail?.asunto).toBe("⚠️ Se suspendió: River Plate vs Independiente (Estadio Monumental)");
+  });
+
+  it("si desaparece de un listado completo, avisa que ya no figura", () => {
+    const estado = estadoVacio();
+    const completos = [{ fuente: "test", lugar: "obras" }];
+    const domingo = new Date("2026-12-06T23:07:00Z");
+    const cambios1 = aplicarEventos(estado, [recitalMartes], domingo, completos);
+    const mail1 = decidirMail(estado, cambios1, domingo);
+    if (mail1) registrarAvisos(estado, mail1.idsAviso, mail1.eventosMencionados, domingo);
+    expect(mail1?.semana).toHaveLength(1); // se mencionó en el resumen
+
+    const lunes = new Date("2026-12-07T23:07:00Z");
+    const cambios2 = aplicarEventos(estado, [], lunes, completos);
+    const mail2 = decidirMail(estado, cambios2, lunes);
+    expect(mail2?.bajas[0]?.motivo).toBe("no-figura");
+  });
+
+  it("si el listado no se leyó completo, no da de baja nada", () => {
+    const estado = estadoVacio();
+    aplicarEventos(estado, [recitalMartes], VIERNES);
+    const cambios = aplicarEventos(estado, [], SABADO, []);
+    expect(cambios).toHaveLength(0);
+  });
+});
+
+describe("clima", () => {
+  it("la lluvia puede subir un evento a alto y se menciona en el mail", () => {
+    const estado = estadoVacio();
+    const obrasDomingoLluvia = { ...recitalMartes, idExterno: "r3", inicio: new Date("2026-12-06T23:00:00Z") };
+    // Sin lluvia: Obras un domingo es bajo -> no hay aviso
+    expect(decidirMail(estado, aplicarEventos(estado, [obrasDomingoLluvia], SABADO), SABADO)).toBeNull();
+    // Con 80% de lluvia sigue sin llegar a alto (1 + 1 = 2, medio)
+    const clima = new Map([["2026-12-06", 80]]);
+    expect(decidirMail(estado, [], SABADO, clima)).toBeNull();
+    // River + lluvia: alto y con la nota de lluvia
+    const mail = decidirMail(estado, aplicarEventos(estado, [river], SABADO), SABADO, clima);
+    expect(mail?.lluvia["thesportsdb:2635157"]).toBe(80);
   });
 });

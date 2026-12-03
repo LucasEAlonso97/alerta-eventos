@@ -1,20 +1,18 @@
 // Arma el mail (texto, HTML y .ics) y lo envía por Gmail SMTP.
 
 import nodemailer from "nodemailer";
-import { clave, type EventoGuardado } from "../estado/estado.js";
 import { EMOJI_IMPACTO } from "../dominio/impacto.js";
-import { diaLocal, fechaHoraDeEvento, formatearDia, formatearHora, horaDeEvento, sumarDias } from "../util/fechas.js";
-import { nombreLugar, type ContenidoMail } from "./politica.js";
-
-// Cuántas horas antes del evento estimamos que se complica la zona
-const HORAS_ANTES_COMPLICADO = 3;
-// Duración estimada de un evento (para el calendario)
-const DURACION_HORAS = 3;
+import { clave, type EventoGuardado } from "../estado/estado.js";
+import type { Alerta } from "../monitoreo/salud.js";
+import { fechaHoraDeEvento, formatearDia, formatearHora, horaDeEvento } from "../util/fechas.js";
+import { HORAS_ANTES_COMPLICADO, renderIcs } from "./calendario.js";
+import { type ContenidoMail, nombreLugar, TEXTO_BAJA } from "./politica.js";
 
 export type ConfigMail = {
-  usuario: string;      // tu cuenta de Gmail
-  contrasena: string;   // contraseña de aplicación (NO la de tu cuenta)
+  usuario: string; // tu cuenta de Gmail
+  contrasena: string; // contraseña de aplicación (NO la de tu cuenta)
   destinos: string[];
+  admin: string; // a quién le llegan las alertas técnicas (por defecto, tu Gmail)
 };
 
 export function leerConfigMail(env = process.env): ConfigMail | null {
@@ -25,7 +23,7 @@ export function leerConfigMail(env = process.env): ConfigMail | null {
     .map((s) => s.trim())
     .filter(Boolean);
   if (!usuario || !contrasena || destinos.length === 0) return null;
-  return { usuario, contrasena, destinos };
+  return { usuario, contrasena, destinos, admin: env.MAIL_ADMIN?.trim() || usuario };
 }
 
 // ---------- contenido ----------
@@ -33,8 +31,7 @@ export function leerConfigMail(env = process.env): ConfigMail | null {
 function desdeCuando(e: EventoGuardado): string | null {
   if (e.horaConfirmada === false) return null;
   const inicio = new Date(e.inicio);
-  const complicado = new Date(inicio.getTime() - HORAS_ANTES_COMPLICADO * 3600_000);
-  return formatearHora(complicado);
+  return formatearHora(new Date(inicio.getTime() - HORAS_ANTES_COMPLICADO * 3600_000));
 }
 
 function lineaEvento(e: EventoGuardado, conDia: boolean): string {
@@ -42,15 +39,28 @@ function lineaEvento(e: EventoGuardado, conDia: boolean): string {
   return `${e.titulo} — ${cuando} — ${nombreLugar(e.lugar)}`;
 }
 
-function textoComplicado(e: EventoGuardado): string {
+function textoComplicado(m: ContenidoMail, e: EventoGuardado): string {
   const desde = desdeCuando(e);
-  return desde
+  const base = desde
     ? `La zona se complica desde las ${desde} aprox.`
     : "Todavía no confirmaron la hora: ojo durante la tarde y la noche.";
+  const lluvia = m.lluvia[clave(e)];
+  return lluvia ? `${base} 🌧️ Pronóstico: ${lluvia}% de lluvia.` : base;
 }
+
+const emoji = (m: ContenidoMail, e: EventoGuardado) => EMOJI_IMPACTO[m.impactos[clave(e)] ?? "bajo"];
 
 export function renderTexto(m: ContenidoMail): string {
   const partes: string[] = [];
+
+  if (m.bajas.length > 0) {
+    partes.push("❌ SUSPENDIDOS");
+    for (const b of m.bajas) {
+      partes.push(`• ${lineaEvento(b.evento, true)}`);
+      partes.push(`  ${TEXTO_BAJA[b.motivo]}.`);
+    }
+    partes.push("");
+  }
 
   if (m.cambios.length > 0) {
     partes.push("⚠️ CAMBIOS");
@@ -65,14 +75,14 @@ export function renderTexto(m: ContenidoMail): string {
     partes.push("🔴 MAÑANA");
     for (const e of m.manana) {
       partes.push(`• ${lineaEvento(e, false)}`);
-      partes.push(`  ${textoComplicado(e)}`);
+      partes.push(`  ${textoComplicado(m, e)}`);
     }
     partes.push("");
   }
 
   if (m.semana.length > 0) {
     partes.push("📅 ESTA SEMANA  (🔴 se complica mucho · 🟡 se nota · 🟢 tranquilo)");
-    for (const e of m.semana) partes.push(`${EMOJI_IMPACTO[m.impactos[clave(e)] ?? "bajo"]} ${lineaEvento(e, true)}`);
+    for (const e of m.semana) partes.push(`${emoji(m, e)} ${lineaEvento(e, true)}`);
     partes.push("");
   }
 
@@ -82,7 +92,7 @@ export function renderTexto(m: ContenidoMail): string {
 }
 
 function esc(s: string): string {
-  return s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+  return s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c] ?? c);
 }
 
 export function renderHtml(m: ContenidoMail): string {
@@ -99,6 +109,13 @@ export function renderHtml(m: ContenidoMail): string {
        ${detalle ? `<div style="font-size:14px;color:#b45309;margin-top:2px">${detalle}</div>` : ""}
      </td></tr>`;
 
+  const bajas = m.bajas.map((b) =>
+    fila(
+      `<s>${esc(b.evento.titulo)}</s>`,
+      `${esc(fechaHoraDeEvento(b.evento))} — ${esc(nombreLugar(b.evento.lugar))}`,
+      esc(`${TEXTO_BAJA[b.motivo]}.`),
+    ),
+  );
   const cambios = m.cambios.map((c) =>
     fila(
       esc(c.evento.titulo),
@@ -110,17 +127,15 @@ export function renderHtml(m: ContenidoMail): string {
     fila(
       esc(e.titulo),
       `${esc(formatearDia(new Date(e.inicio)))}, <b>${esc(horaDeEvento(e))}</b> — ${esc(nombreLugar(e.lugar))}`,
-      esc(textoComplicado(e)),
+      esc(textoComplicado(m, e)),
     ),
   );
   const semana = m.semana.map((e) =>
-    fila(
-      `${EMOJI_IMPACTO[m.impactos[clave(e)] ?? "bajo"]} ${esc(e.titulo)}`,
-      `${esc(fechaHoraDeEvento(e))} — ${esc(nombreLugar(e.lugar))}`,
-    ),
+    fila(`${emoji(m, e)} ${esc(e.titulo)}`, `${esc(fechaHoraDeEvento(e))} — ${esc(nombreLugar(e.lugar))}`),
   );
 
   return `<!doctype html><html><body style="margin:0;padding:16px;font-family:Arial,Helvetica,sans-serif;color:#222;max-width:560px">
+${seccion("❌ Suspendidos", "#b91c1c", bajas)}
 ${seccion("⚠️ Cambios", "#b91c1c", cambios)}
 ${seccion("🔴 Mañana", "#b91c1c", manana)}
 ${seccion("📅 Esta semana", "#1d4ed8", semana)}
@@ -131,67 +146,62 @@ ${m.semana.length > 0 ? `<p style="font-size:13px;color:#555;margin-top:16px">�
 </body></html>`;
 }
 
-// ---------- calendario (.ics) ----------
-
-function fechaIcs(d: Date): string {
-  return d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, ""); // 20261206T210000Z
-}
-function textoIcs(s: string): string {
-  return s.replace(/\\/g, "\\\\").replace(/;/g, "\;").replace(/,/g, "\\,").replace(/\n/g, "\\n");
-}
-
-export function renderIcs(eventos: EventoGuardado[], ahora: Date): string | null {
-  if (eventos.length === 0) return null;
-  const lineas = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//alerta-eventos//ES", "METHOD:PUBLISH"];
-  for (const e of eventos) {
-    const inicio = new Date(e.inicio);
-    lineas.push(
-      "BEGIN:VEVENT",
-      `UID:${clave(e)}@alerta-eventos`,
-      `DTSTAMP:${fechaIcs(ahora)}`,
-      `SUMMARY:${textoIcs(e.titulo)}`,
-      `LOCATION:${textoIcs(nombreLugar(e.lugar))}`,
-    );
-    if (e.horaConfirmada === false) {
-      // Sin hora: evento de día completo, sin alarma
-      const dia = diaLocal(inicio).replace(/-/g, "");
-      const siguiente = sumarDias(diaLocal(inicio), 1).replace(/-/g, "");
-      lineas.push(`DTSTART;VALUE=DATE:${dia}`, `DTEND;VALUE=DATE:${siguiente}`);
-    } else {
-      lineas.push(
-        `DTSTART:${fechaIcs(inicio)}`,
-        `DTEND:${fechaIcs(new Date(inicio.getTime() + DURACION_HORAS * 3600_000))}`,
-        "BEGIN:VALARM",
-        `TRIGGER:-PT${HORAS_ANTES_COMPLICADO}H`,
-        "ACTION:DISPLAY",
-        `DESCRIPTION:${textoIcs(`Se complica la zona: ${e.titulo}`)}`,
-        "END:VALARM",
-      );
-    }
-    lineas.push("END:VEVENT");
-  }
-  lineas.push("END:VCALENDAR");
-  return lineas.join("\r\n") + "\r\n";
-}
-
 // ---------- envío ----------
 
-export async function enviarMail(m: ContenidoMail, config: ConfigMail, ahora: Date): Promise<void> {
-  const transporte = nodemailer.createTransport({
+function transporte(config: ConfigMail) {
+  return nodemailer.createTransport({
     service: "gmail",
     auth: { user: config.usuario, pass: config.contrasena },
   });
+}
 
-  const ics = renderIcs([...m.cambios.map((c) => c.evento), ...m.manana], ahora);
-
-  await transporte.sendMail({
+export async function enviarMail(m: ContenidoMail, config: ConfigMail, ahora: Date): Promise<void> {
+  const paraCalendario = [...m.cambios.map((c) => c.evento), ...m.manana];
+  await transporte(config).sendMail({
     from: `"Alerta Eventos" <${config.usuario}>`,
     to: config.destinos,
     subject: m.asunto,
     text: renderTexto(m),
     html: renderHtml(m),
-    attachments: ics
-      ? [{ filename: "eventos.ics", content: ics, contentType: "text/calendar; charset=utf-8; method=PUBLISH" }]
-      : [],
+    attachments:
+      paraCalendario.length > 0
+        ? [
+            {
+              filename: "eventos.ics",
+              content: renderIcs(paraCalendario, ahora),
+              contentType: "text/calendar; charset=utf-8; method=PUBLISH",
+            },
+          ]
+        : [],
+  });
+}
+
+export function textoAlerta(a: Alerta): { asunto: string; texto: string } {
+  if (a.tipo === "recuperada") {
+    return {
+      asunto: `✅ alerta-eventos: la fuente ${a.fuente} volvió a funcionar`,
+      texto: `La fuente ${a.fuente} se recuperó. No hace falta hacer nada.`,
+    };
+  }
+  return {
+    asunto: `🛠️ alerta-eventos: problema con la fuente ${a.fuente}`,
+    texto: [
+      `La fuente ${a.fuente} ${a.detalle}`,
+      "",
+      "El resto del sistema sigue andando, pero los avisos de esta fuente pueden faltar.",
+      "Revisá el log del workflow en GitHub Actions. Si cambió el sitio, actualizá el",
+      "fixture en tests/fixtures/ y ajustá el parser.",
+    ].join("\n"),
+  };
+}
+
+// Alertas técnicas: van solo al admin (vos), nunca a tu vieja
+export async function enviarAlerta(a: Alerta, config: ConfigMail): Promise<void> {
+  const { asunto, texto } = textoAlerta(a);
+  await transporte(config).sendMail({
+    from: `"Alerta Eventos" <${config.usuario}>`,
+    to: config.admin,
+    subject: asunto,
+    text: texto,
   });
 }

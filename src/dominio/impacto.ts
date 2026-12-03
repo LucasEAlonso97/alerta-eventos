@@ -35,7 +35,11 @@ const RIVALES_CONVOCANTES = ["boca", "racing", "independiente", "san lorenzo", "
 // Lo que se sabe del resto de los eventos (para reglas que dependen de otros)
 export type ContextoImpacto = {
   otrosEventosMismoDia?: number; // otros eventos en la zona el mismo día
+  probabilidadLluvia?: number;   // 0-100, del pronóstico de ese día
 };
+
+// Desde qué probabilidad de lluvia se considera que "llueve"
+const UMBRAL_LLUVIA = 60;
 
 export function calcularImpacto(e: DatosImpacto, contexto: ContextoImpacto = {}): ResultadoImpacto {
   const motivos: string[] = [];
@@ -87,6 +91,13 @@ export function calcularImpacto(e: DatosImpacto, contexto: ContextoImpacto = {})
     motivos.push("otro evento el mismo día en la zona (+1)");
   }
 
+  // 6. Lluvia: todos en auto, gente amontonada, más caos a la salida
+  const lluvia = contexto.probabilidadLluvia;
+  if (lluvia !== undefined && lluvia >= UMBRAL_LLUVIA) {
+    puntos += 1;
+    motivos.push(`pronóstico de lluvia ${lluvia}% (+1)`);
+  }
+
   const nivel: Impacto = puntos >= UMBRAL_ALTO ? "alto" : puntos >= UMBRAL_MEDIO ? "medio" : "bajo";
   return { nivel, puntos, motivos };
 }
@@ -103,6 +114,7 @@ export const EMOJI_IMPACTO: Record<Impacto, string> = {
 export function calcularImpactos<T extends DatosImpacto>(
   eventos: T[],
   claveDe: (e: T) => string,
+  clima: Map<string, number> = new Map(),
 ): Map<string, ResultadoImpacto> {
   const porDia = new Map<string, number>();
   const dia = (e: T) => diaLocal(new Date(e.inicio));
@@ -110,7 +122,13 @@ export function calcularImpactos<T extends DatosImpacto>(
 
   const res = new Map<string, ResultadoImpacto>();
   for (const e of eventos) {
-    res.set(claveDe(e), calcularImpacto(e, { otrosEventosMismoDia: (porDia.get(dia(e)) ?? 1) - 1 }));
+    res.set(
+      claveDe(e),
+      calcularImpacto(e, {
+        otrosEventosMismoDia: (porDia.get(dia(e)) ?? 1) - 1,
+        probabilidadLluvia: clima.get(dia(e)),
+      }),
+    );
   }
   return res;
 }

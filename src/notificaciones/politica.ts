@@ -81,7 +81,7 @@ export function decidirMail(estado: Estado, cambios: Cambio[], ahora: Date): Con
   const mananaEventos: EventoGuardado[] = [];
   for (const e of futuros) {
     if (diaDe(e) !== manana) continue;
-    if (calcularImpacto(e) !== "alto") continue;
+    if (calcularImpacto(e).nivel !== "alto") continue;
     const id = idPrevio(e);
     if (yaEnviado(estado, id)) continue;
     idsAviso.push(id);

@@ -12,6 +12,7 @@ import {
 import { decidirMail, nombreLugar } from "./notificaciones/politica.js";
 import { enviarMail, leerConfigMail, renderHtml, renderTexto } from "./notificaciones/mail.js";
 import { fechaHoraDeEvento, formatearFechaHora } from "./util/fechas.js";
+import { calcularImpacto, EMOJI_IMPACTO } from "./dominio/impacto.js";
 
 const fuentes = [theSportsDb, indieHoy];
 
@@ -20,8 +21,9 @@ const ahora = process.env.AHORA ? new Date(process.env.AHORA) : new Date();
 const enCI = process.env.CI === "true";
 
 function describir(e: Evento): string {
-  const guardado = { inicio: e.inicio.toISOString(), horaConfirmada: e.horaConfirmada };
-  return `${e.titulo} — ${fechaHoraDeEvento(guardado)} — ${nombreLugar(e.lugar)}`;
+  const guardado = { ...e, inicio: e.inicio.toISOString() };
+  const impacto = calcularImpacto(guardado);
+  return `${EMOJI_IMPACTO[impacto.nivel]} ${e.titulo} — ${fechaHoraDeEvento(guardado)} — ${nombreLugar(e.lugar)}`;
 }
 
 console.log(`Corrida: ${formatearFechaHora(ahora)} (hora de Buenos Aires)`);

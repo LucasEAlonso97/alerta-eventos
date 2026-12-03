@@ -57,6 +57,11 @@ describe("política de envío", () => {
     expect(correr(estado, [river], SABADO)).toBeNull();
   });
 
+  it("no manda aviso del día anterior para eventos de impacto bajo", () => {
+    const obrasSabado = { ...recitalMartes, idExterno: "r2", inicio: new Date("2026-12-05T23:00:00Z") };
+    expect(correr(estadoVacio(), [obrasSabado], VIERNES)).toBeNull();
+  });
+
   it("el domingo manda el resumen semanal, sin incluir lo que ya pasó", () => {
     const estado = estadoVacio();
     const mail = correr(estado, [river, recitalMartes], DOMINGO);
@@ -105,7 +110,7 @@ describe("hora a confirmar", () => {
     fuente: "indiehoy",
     idExterno: "recital",
     titulo: "Recital",
-    lugar: "obras",
+    lugar: "monumental",
     inicio: new Date("2026-12-05T23:00:00Z"), // sábado 20:00 provisorio
     tipo: "recital",
     horaConfirmada: false,
@@ -114,7 +119,7 @@ describe("hora a confirmar", () => {
   it("cuando se confirma la hora el mismo día, no lo avisa como cambio", () => {
     const estado = estadoVacio();
     const mail = correr(estado, [recital], VIERNES); // aviso del día anterior, sin hora
-    expect(mail?.asunto).toBe("🔴 Mañana: Recital (Estadio Obras)");
+    expect(mail?.asunto).toBe("🔴 Mañana: Recital (Estadio Monumental)");
     const confirmado = { ...recital, inicio: new Date("2026-12-05T22:00:00Z"), horaConfirmada: true };
     expect(correr(estado, [confirmado], new Date("2026-12-05T13:00:00Z"))).toBeNull();
   });

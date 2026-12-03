@@ -6,7 +6,7 @@
 
 import type { TipoEvento } from "./evento.js";
 import { LUGARES } from "./lugares.js";
-import { ZONA } from "../util/fechas.js";
+import { diaLocal, ZONA } from "../util/fechas.js";
 
 export type Impacto = "bajo" | "medio" | "alto";
 
@@ -32,7 +32,12 @@ const UMBRAL_MEDIO = 2;
 // Equipos que llevan mucha gente (hinchada visitante grande, más operativo policial)
 const RIVALES_CONVOCANTES = ["boca", "racing", "independiente", "san lorenzo", "river"];
 
-export function calcularImpacto(e: DatosImpacto): ResultadoImpacto {
+// Lo que se sabe del resto de los eventos (para reglas que dependen de otros)
+export type ContextoImpacto = {
+  otrosEventosMismoDia?: number; // otros eventos en la zona el mismo día
+};
+
+export function calcularImpacto(e: DatosImpacto, contexto: ContextoImpacto = {}): ResultadoImpacto {
   const motivos: string[] = [];
   let puntos = 0;
 
@@ -70,6 +75,12 @@ export function calcularImpacto(e: DatosImpacto): ResultadoImpacto {
     }
   }
 
+  // 5. Dos eventos el mismo día en la zona se potencian (más gente, más cortes)
+  if ((contexto.otrosEventosMismoDia ?? 0) > 0) {
+    puntos += 1;
+    motivos.push("otro evento el mismo día en la zona (+1)");
+  }
+
   const nivel: Impacto = puntos >= UMBRAL_ALTO ? "alto" : puntos >= UMBRAL_MEDIO ? "medio" : "bajo";
   return { nivel, puntos, motivos };
 }
@@ -81,4 +92,20 @@ export const EMOJI_IMPACTO: Record<Impacto, string> = {
 };
 
 // TODO: partidos de la Selección en el Monumental (otra fuente).
-// TODO: si hay dos eventos el mismo día en la zona, sumar puntos.
+
+// Calcula el impacto de cada evento teniendo en cuenta los demás de la lista.
+// Devuelve un mapa clave -> resultado.
+export function calcularImpactos<T extends DatosImpacto>(
+  eventos: T[],
+  claveDe: (e: T) => string,
+): Map<string, ResultadoImpacto> {
+  const porDia = new Map<string, number>();
+  const dia = (e: T) => diaLocal(new Date(e.inicio));
+  for (const e of eventos) porDia.set(dia(e), (porDia.get(dia(e)) ?? 0) + 1);
+
+  const res = new Map<string, ResultadoImpacto>();
+  for (const e of eventos) {
+    res.set(claveDe(e), calcularImpacto(e, { otrosEventosMismoDia: (porDia.get(dia(e)) ?? 1) - 1 }));
+  }
+  return res;
+}

@@ -46,3 +46,15 @@ describe("impacto en la zona", () => {
     expect(r.nivel).toBe("bajo");
   });
 });
+
+describe("eventos el mismo día", () => {
+  it("dos eventos medianos el mismo día suben de nivel", async () => {
+    const { calcularImpactos } = await import("../src/dominio/impacto.js");
+    const obras = evento({ titulo: "Recital Obras" });                         // bajo solo
+    const hipico = evento({ lugar: "hipico", titulo: "Festival Hípico" });      // medio solo
+    const r = calcularImpactos([obras, hipico], (e) => e.titulo);
+    expect(r.get("Recital Obras")?.nivel).toBe("medio");
+    expect(r.get("Festival Hípico")?.nivel).toBe("medio");
+    expect(r.get("Festival Hípico")?.puntos).toBe(3);
+  });
+});

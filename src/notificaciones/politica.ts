@@ -7,7 +7,7 @@
 //  - Cambios: si un evento que tu vieja ya conocía cambió y es de hoy a pasado mañana.
 //  - Todo junto en un solo mail. Si no hay nada, no hay mail.
 
-import { calcularImpacto } from "../dominio/impacto.js";
+import { calcularImpactos, type Impacto } from "../dominio/impacto.js";
 import {
   clave,
   fueMencionado,
@@ -29,6 +29,7 @@ export type ContenidoMail = {
   cambios: CambioMail[];
   manana: EventoGuardado[];
   semana: EventoGuardado[];
+  impactos: Record<string, Impacto>; // clave -> nivel, para mostrar en el mail
   idsAviso: string[];       // se registran en el estado DESPUÉS de enviar
   eventosMencionados: string[];
 };
@@ -59,6 +60,9 @@ export function decidirMail(estado: Estado, cambios: Cambio[], ahora: Date): Con
     .filter((e) => new Date(e.inicio) > ahora)
     .sort((a, b) => a.inicio.localeCompare(b.inicio));
 
+  const impactos = calcularImpactos(futuros, clave);
+  const nivel = (e: EventoGuardado): Impacto => impactos.get(clave(e))?.nivel ?? "bajo";
+
   const idsAviso: string[] = [];
 
   // 1. Cambios en eventos que tu vieja ya conocía, de hoy a pasado mañana
@@ -81,7 +85,7 @@ export function decidirMail(estado: Estado, cambios: Cambio[], ahora: Date): Con
   const mananaEventos: EventoGuardado[] = [];
   for (const e of futuros) {
     if (diaDe(e) !== manana) continue;
-    if (calcularImpacto(e).nivel !== "alto") continue;
+    if (nivel(e) !== "alto") continue;
     const id = idPrevio(e);
     if (yaEnviado(estado, id)) continue;
     idsAviso.push(id);
@@ -116,6 +120,7 @@ export function decidirMail(estado: Estado, cambios: Cambio[], ahora: Date): Con
     cambios: cambiosMail,
     manana: mananaEventos,
     semana,
+    impactos: Object.fromEntries(eventosMencionados.map((k) => [k, impactos.get(k)?.nivel ?? "bajo"])),
     idsAviso,
     eventosMencionados,
   };

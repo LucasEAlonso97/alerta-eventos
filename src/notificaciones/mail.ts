@@ -2,7 +2,7 @@
 
 import nodemailer from "nodemailer";
 import { clave, type EventoGuardado } from "../estado/estado.js";
-import { calcularImpacto, EMOJI_IMPACTO } from "../dominio/impacto.js";
+import { EMOJI_IMPACTO } from "../dominio/impacto.js";
 import { diaLocal, fechaHoraDeEvento, formatearDia, formatearHora, horaDeEvento, sumarDias } from "../util/fechas.js";
 import { nombreLugar, type ContenidoMail } from "./politica.js";
 
@@ -72,7 +72,7 @@ export function renderTexto(m: ContenidoMail): string {
 
   if (m.semana.length > 0) {
     partes.push("📅 ESTA SEMANA  (🔴 se complica mucho · 🟡 se nota · 🟢 tranquilo)");
-    for (const e of m.semana) partes.push(`${EMOJI_IMPACTO[calcularImpacto(e).nivel]} ${lineaEvento(e, true)}`);
+    for (const e of m.semana) partes.push(`${EMOJI_IMPACTO[m.impactos[clave(e)] ?? "bajo"]} ${lineaEvento(e, true)}`);
     partes.push("");
   }
 
@@ -115,7 +115,7 @@ export function renderHtml(m: ContenidoMail): string {
   );
   const semana = m.semana.map((e) =>
     fila(
-      `${EMOJI_IMPACTO[calcularImpacto(e).nivel]} ${esc(e.titulo)}`,
+      `${EMOJI_IMPACTO[m.impactos[clave(e)] ?? "bajo"]} ${esc(e.titulo)}`,
       `${esc(fechaHoraDeEvento(e))} — ${esc(nombreLugar(e.lugar))}`,
     ),
   );

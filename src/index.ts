@@ -4,6 +4,7 @@ import { indieHoy } from "./fuentes/indiehoy.js";
 import type { Evento } from "./dominio/evento.js";
 import {
   aplicarEventos,
+  clave,
   cargarEstado,
   guardarEstado,
   limpiarViejos,
@@ -12,7 +13,7 @@ import {
 import { decidirMail, nombreLugar } from "./notificaciones/politica.js";
 import { enviarMail, leerConfigMail, renderHtml, renderTexto } from "./notificaciones/mail.js";
 import { fechaHoraDeEvento, formatearFechaHora } from "./util/fechas.js";
-import { calcularImpacto, EMOJI_IMPACTO } from "./dominio/impacto.js";
+import { calcularImpactos, EMOJI_IMPACTO } from "./dominio/impacto.js";
 
 const fuentes = [theSportsDb, indieHoy];
 
@@ -22,8 +23,8 @@ const enCI = process.env.CI === "true";
 
 function describir(e: Evento): string {
   const guardado = { ...e, inicio: e.inicio.toISOString() };
-  const impacto = calcularImpacto(guardado);
-  return `${EMOJI_IMPACTO[impacto.nivel]} ${e.titulo} — ${fechaHoraDeEvento(guardado)} — ${nombreLugar(e.lugar)}`;
+  const nivel = impactos.get(clave(e))?.nivel ?? "bajo";
+  return `${EMOJI_IMPACTO[nivel]} ${e.titulo} — ${fechaHoraDeEvento(guardado)} — ${nombreLugar(e.lugar)}`;
 }
 
 console.log(`Corrida: ${formatearFechaHora(ahora)} (hora de Buenos Aires)`);
@@ -42,6 +43,7 @@ for (const fuente of fuentes) {
 
 // 2. Comparar contra lo guardado
 const cambios = aplicarEventos(estado, eventos, ahora);
+const impactos = calcularImpactos(Object.values(estado.eventos), clave);
 if (cambios.length === 0) console.log("Sin novedades en las fuentes.");
 for (const c of cambios) {
   if (c.tipo === "nuevo") console.log(`🆕 ${describir(c.evento)}`);

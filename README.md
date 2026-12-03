@@ -6,6 +6,8 @@ Nació de un problema real: en Núñez, entre el Monumental, Obras y los estadio
 
 ![tests](https://github.com/LucasEAlonso97/alerta-eventos/actions/workflows/ci.yml/badge.svg)
 
+📅 **[Ver los próximos eventos y suscribirse al calendario](https://lucasealonso97.github.io/alerta-eventos/)**
+
 ## Cómo funciona
 
 ```mermaid
@@ -13,17 +15,23 @@ flowchart LR
     subgraph Fuentes
         A[TheSportsDB<br/>API de fútbol]
         B[Indie Hoy<br/>scraping de agendas]
+        C[Open-Meteo<br/>pronóstico]
     end
     A --> N[Evento normalizado]
     B --> N
+    A -.salud.-> S[Monitoreo]
+    B -.salud.-> S
+    S -->|se rompió algo| AD[Mail al admin]
     N --> D{Comparar con<br/>estado.json}
-    D -->|nuevo / cambió| I[Impacto en la zona<br/>🔴 🟡 🟢]
+    D -->|nuevo / cambió / suspendido| I[Impacto en la zona<br/>🔴 🟡 🟢]
+    C --> I
     I --> P[Política de envío]
     P -->|hay algo para avisar| M[Mail HTML + .ics]
     P -->|nada| X[Sin mail]
     M --> R[Registrar aviso]
     R --> E[(estado.json<br/>commiteado al repo)]
     X --> E
+    E --> W[GitHub Pages:<br/>página + calendario suscripto]
 ```
 
 Todo corre en **GitHub Actions**, una vez por día a las 20:07 (hora de Buenos Aires). No hay servidor ni base de datos: el estado es un archivo JSON que el propio workflow commitea, así que el historial de git funciona también como log.
@@ -34,9 +42,16 @@ Todo corre en **GitHub Actions**, una vez por día a las 20:07 (hora de Buenos A
 |---|---|---|
 | 🔴 **Mañana** | La noche anterior | Eventos de impacto alto |
 | ⚠️ **Cambio** | Cuando se detecta | Eventos ya avisados que cambiaron de fecha, hora o lugar (de hoy a pasado mañana) |
+| ❌ **Suspendido** | Cuando se detecta | Eventos ya avisados que se suspendieron, cancelaron o desaparecieron de la agenda |
 | 📅 **Resumen semanal** | Domingo a la noche | Todo lo de la semana, con su nivel de impacto |
 
 Todo se agrupa en un solo mail. Si no hay nada importante, no se manda nada.
+
+Además, cada corrida publica en GitHub Pages:
+- una **página** con los próximos 30 días y su nivel de impacto;
+- un **calendario suscripto** (`calendario.ics`): te suscribís una vez desde el celular y los eventos aparecen y se actualizan solos, con alarma 3 horas antes de los de impacto alto.
+
+Y si una fuente se rompe (el sitio cambió, la API no responde), te llega a vos un mail de alerta técnica, una sola vez por problema, y otro cuando se recupera.
 
 ## Decisiones de diseño
 
@@ -50,7 +65,15 @@ Todo se agrupa en un solo mail. Si no hay nada importante, no se manda nada.
 
 **Scraping responsable.** Indie Hoy se lee en dos niveles: listado del lugar y detalle del evento. El detalle (para sacar la hora) solo se pide para eventos de los próximos 8 días, con pausas entre pedidos. Los tests corren contra HTML guardado en `tests/fixtures/`, así que no dependen de que el sitio esté arriba.
 
-**Impacto explicable.** El nivel 🔴/🟡/🟢 sale de un sistema de puntos (lugar, tipo de evento, rival, hora pico, otros eventos el mismo día). Cada regla deja un motivo, así se puede entender y ajustar por qué un evento quedó en cada nivel.
+**Impacto explicable.** El nivel 🔴/🟡/🟢 sale de un sistema de puntos (lugar, tipo de evento, rival, Selección, hora pico, otros eventos el mismo día, pronóstico de lluvia). Cada regla deja un motivo, así se puede entender y ajustar por qué un evento quedó en cada nivel.
+
+**Partidos sin horario.** Cuando la AFA no confirmó la hora, TheSportsDB pone 00:00. Pero un partido real a las 21:00 de Buenos Aires *también* es 00:00 UTC. Se distinguen por la hora local que trae la API; si no hay forma de saberlo, se prefiere "hora a confirmar" antes que inventar una hora.
+
+**Suspensiones sin falsos positivos.** Un evento que desaparece del listado solo se da de baja si ese listado se leyó *completo* en esa corrida. Si la página de un lugar no cargó, no se asume nada.
+
+**Monitoreo.** Cada fuente reporta advertencias además de eventos. Si falla dos corridas seguidas, o un scraper trae cero eventos tres corridas seguidas (señal de que cambió el HTML), llega una alerta al admin. Las fuentes que pueden estar vacías legítimamente (fútbol en el receso) no alertan por eso.
+
+**Validación en los bordes.** Las respuestas de la API y el propio `estado.json` se validan con Zod: si algo cambia de forma, falla con un error claro en vez de propagar datos rotos.
 
 **Tolerancia a fallas.** Si una fuente o un lugar falla, el resto sigue funcionando: mejor avisar con lo que hay que no avisar nada.
 
@@ -66,11 +89,15 @@ src/
 ├── fuentes/
 │   ├── fuente.ts            # interfaz Fuente
 │   ├── thesportsdb.ts       # partidos de local (API)
-│   └── indiehoy.ts          # recitales y festivales (scraping)
-├── estado/estado.ts         # memoria entre corridas: eventos vistos y avisos enviados
+│   ├── indiehoy.ts          # recitales y festivales (scraping)
+│   └── clima.ts             # pronóstico de lluvia (Open-Meteo)
+├── estado/estado.ts         # memoria entre corridas: eventos, avisos y salud de fuentes
+├── monitoreo/salud.ts       # detecta fuentes rotas y decide cuándo alertar
 ├── notificaciones/
 │   ├── politica.ts          # qué va en el mail de hoy (función pura)
-│   └── mail.ts              # HTML, texto, .ics y envío por Gmail
+│   ├── mail.ts              # HTML, texto y envío por Gmail
+│   └── calendario.ts        # archivos .ics
+├── publicar/sitio.ts        # página y calendario para GitHub Pages
 └── util/fechas.ts           # todo lo de zonas horarias, en un solo lugar
 ```
 
@@ -80,8 +107,10 @@ Requiere Node 22 o superior.
 
 ```bash
 npm install
-npm test
-npm start          # sin credenciales: modo prueba, muestra el mail sin enviarlo
+npm test                 # tests
+npm run test:cobertura   # tests con cobertura (el CI exige un mínimo)
+npm run lint             # estilo y errores comunes (Biome)
+npm start                # sin credenciales: modo prueba, muestra el mail sin enviarlo
 ```
 
 Para simular otro momento (por ejemplo, un sábado a la noche):
@@ -90,8 +119,10 @@ Para simular otro momento (por ejemplo, un sábado a la noche):
 AHORA="2026-12-05T23:07:00Z" npm start
 ```
 
-Para enviar mails de verdad, copiá `.env.example` como `.env` y completá una [contraseña de aplicación de Google](https://myaccount.google.com/apppasswords). En GitHub, las mismas variables van como *secrets* del repo: `GMAIL_USER`, `GMAIL_APP_PASSWORD` y `MAIL_DESTINO`.
+Para enviar mails de verdad, copiá `.env.example` como `.env` y completá una [contraseña de aplicación de Google](https://myaccount.google.com/apppasswords). En GitHub, las mismas variables van como *secrets* del repo: `GMAIL_USER`, `GMAIL_APP_PASSWORD`, `MAIL_DESTINO` y, opcionalmente, `MAIL_ADMIN` (a quién le llegan las alertas técnicas; por defecto, `GMAIL_USER`).
+
+Para la página y el calendario: en *Settings → Pages*, elegí **GitHub Actions** como origen.
 
 ## Stack
 
-TypeScript · Node.js · Cheerio · Nodemailer · Vitest · GitHub Actions
+TypeScript · Node.js · Zod · Cheerio · Nodemailer · Vitest · Biome · GitHub Actions · GitHub Pages · Open-Meteo

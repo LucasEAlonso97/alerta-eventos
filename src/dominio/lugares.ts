@@ -32,5 +32,7 @@ export const LUGARES: Lugar[] = [
   // Villa Martelli: festivales grandes, pero más lejos
   { id: "tecnopolis", nombre: "Tecnópolis", pesoBase: 1,
     idsExternos: { indiehoy: "tecnopolis" } },
-  { id: "defensores", nombre: "Estadio de Defensores de Belgrano", pesoBase: 1 },
+  // Estadio Juan Pasquale, en el mismo Núñez
+  { id: "defensores", nombre: "Estadio de Defensores de Belgrano", pesoBase: 1,
+    idsExternos: { thesportsdb: "20039" } },
 ];

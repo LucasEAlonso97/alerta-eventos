@@ -58,3 +58,16 @@ describe("eventos el mismo día", () => {
     expect(r.get("Festival Hípico")?.puntos).toBe(3);
   });
 });
+
+describe("Selección y ascenso", () => {
+  it("la Selección en el Monumental es alto y lo explica", () => {
+    const r = calcularImpacto(evento({ tipo: "futbol", lugar: "monumental", titulo: "Argentina vs Brazil" }));
+    expect(r.nivel).toBe("alto");
+    expect(r.motivos).toContain("partido de la Selección (+1)");
+  });
+
+  it("Defensores de local un sábado es medio", () => {
+    const r = calcularImpacto(evento({ tipo: "futbol", lugar: "defensores", titulo: "Defensores de Belgrano vs Almagro" }));
+    expect(r.nivel).toBe("medio");
+  });
+});

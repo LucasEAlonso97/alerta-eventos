@@ -10,8 +10,8 @@ const BASE = "https://www.thesportsdb.com/api/v1/json/123";
 const EQUIPOS: Record<string, string> = {
   river: "135171",
   platense: "137775",
-  // seleccion: "",     // TODO: Selección Argentina (cuando juega en el Monumental)
-  // defensores: "",    // TODO: Defensores de Belgrano (y su idVenue en lugares.ts)
+  seleccion: "134509",  // Selección Argentina: solo cuenta cuando juega en el Monumental
+  defensores: "137779", // Defensores de Belgrano (Primera Nacional)
 };
 
 // Solo los campos que usamos del JSON de la API

@@ -52,6 +52,12 @@ export function calcularImpacto(e: DatosImpacto, contexto: ContextoImpacto = {})
     puntos += 1;
     motivos.push("partido de fútbol (+1)");
 
+    // La Selección: operativo enorme aunque el estadio sea el mismo
+    if (e.titulo.toLowerCase().startsWith("argentina vs")) {
+      puntos += 1;
+      motivos.push("partido de la Selección (+1)");
+    }
+
     // 3. Rival convocante (el título es "Local vs Visitante")
     const visitante = e.titulo.toLowerCase().split(" vs ")[1] ?? "";
     if (RIVALES_CONVOCANTES.some((r) => visitante.includes(r))) {
@@ -91,7 +97,6 @@ export const EMOJI_IMPACTO: Record<Impacto, string> = {
   bajo: "🟢",
 };
 
-// TODO: partidos de la Selección en el Monumental (otra fuente).
 
 // Calcula el impacto de cada evento teniendo en cuenta los demás de la lista.
 // Devuelve un mapa clave -> resultado.

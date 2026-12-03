@@ -1,1 +1,15 @@
-{ "eventos": {}, "avisos": [] }
+{
+  "eventos": {
+    "thesportsdb:2635157": {
+      "fuente": "thesportsdb",
+      "idExterno": "2635157",
+      "titulo": "River Plate vs Independiente",
+      "lugar": "monumental",
+      "inicio": "2026-12-06T21:00:00.000Z",
+      "tipo": "futbol",
+      "vistoPrimeraVez": "2026-12-03T14:20:20.597Z",
+      "vistoUltimaVez": "2026-12-03T14:22:04.178Z"
+    }
+  },
+  "avisos": []
+}

@@ -1,27 +1,48 @@
-# Paso 6: se activa cuando todo ande en local.
+# Corre todos los días a las 20:07 de Buenos Aires: consulta las fuentes,
+# manda el mail si corresponde y commitea el estado actualizado.
 name: avisos
+
 on:
   schedule:
-    - cron: "7 23 * * *"   # 20:07 en Buenos Aires
-  workflow_dispatch: {}    # para correrlo a mano desde GitHub
+    - cron: "7 23 * * *"   # 23:07 UTC = 20:07 en Buenos Aires
+  workflow_dispatch: {}    # botón "Run workflow" para correrlo a mano
+
 permissions:
-  contents: write
+  contents: write          # para poder commitear data/estado.json
+
+# Nunca dos corridas a la vez (evita mails duplicados y conflictos en el estado)
+concurrency:
+  group: avisos
+  cancel-in-progress: false
+
 jobs:
   correr:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 20, cache: npm }
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
       - run: npm ci
-      - run: npm start
+      - name: Buscar eventos y avisar
+        run: npm start
         env:
-          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          GMAIL_USER: ${{ secrets.GMAIL_USER }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
           MAIL_DESTINO: ${{ secrets.MAIL_DESTINO }}
+      # Si el paso anterior falla (por ejemplo, no se pudo mandar el mail),
+      # este no corre: el estado no se guarda y mañana se reintenta.
       - name: Guardar estado
         run: |
-          git config user.name "avisos-bot"
-          git config user.email "avisos-bot@users.noreply.github.com"
+          git config user.name "alerta-eventos[bot]"
+          git config user.email "alerta-eventos-bot@users.noreply.github.com"
           git add data/estado.json
-          git diff --cached --quiet || git commit -m "estado: $(date -u +%F)"
+          if git diff --cached --quiet; then
+            echo "Estado sin cambios."
+            exit 0
+          fi
+          git commit -m "estado: $(TZ=America/Argentina/Buenos_Aires date +%F)"
+          git pull --rebase
           git push

@@ -1,15 +1,187 @@
 {
   "eventos": {
+    "indiehoy:airbag-river": {
+      "fuente": "indiehoy",
+      "idExterno": "airbag-river",
+      "titulo": "Airbag en River",
+      "lugar": "monumental",
+      "inicio": "2026-12-11T23:00:00.000Z",
+      "tipo": "recital",
+      "vistoPrimeraVez": "2026-12-04T11:31:00.036Z",
+      "vistoUltimaVez": "2026-12-04T11:31:00.036Z"
+    },
+    "indiehoy:daniel-caesar-en-argentina": {
+      "fuente": "indiehoy",
+      "idExterno": "daniel-caesar-en-argentina",
+      "titulo": "Daniel Caesar en Argentina",
+      "lugar": "obras",
+      "inicio": "2026-12-05T22:00:00.000Z",
+      "tipo": "recital",
+      "vistoPrimeraVez": "2026-12-04T11:31:00.036Z",
+      "vistoUltimaVez": "2026-12-04T11:31:00.036Z"
+    },
+    "indiehoy:deny-en-obras": {
+      "fuente": "indiehoy",
+      "idExterno": "deny-en-obras",
+      "titulo": "Deny en Obras",
+      "lugar": "obras",
+      "inicio": "2027-02-20T23:00:00.000Z",
+      "tipo": "recital",
+      "horaConfirmada": false,
+      "vistoPrimeraVez": "2026-12-04T11:31:00.036Z",
+      "vistoUltimaVez": "2026-12-04T11:31:00.036Z"
+    },
+    "indiehoy:foo-fighters-argentina-2027": {
+      "fuente": "indiehoy",
+      "idExterno": "foo-fighters-argentina-2027",
+      "titulo": "Foo Fighters en Argentina",
+      "lugar": "monumental",
+      "inicio": "2027-02-25T23:00:00.000Z",
+      "tipo": "recital",
+      "horaConfirmada": false,
+      "vistoPrimeraVez": "2026-12-04T11:31:00.036Z",
+      "vistoUltimaVez": "2026-12-04T11:31:00.036Z"
+    },
+    "indiehoy:karol-g-en-argentina": {
+      "fuente": "indiehoy",
+      "idExterno": "karol-g-en-argentina",
+      "titulo": "Karol G en Argentina",
+      "lugar": "monumental",
+      "inicio": "2027-02-05T23:00:00.000Z",
+      "tipo": "recital",
+      "horaConfirmada": false,
+      "vistoPrimeraVez": "2026-12-04T11:31:00.036Z",
+      "vistoUltimaVez": "2026-12-04T11:31:00.036Z"
+    },
+    "indiehoy:mana-argentina-river-2026-entradas": {
+      "fuente": "indiehoy",
+      "idExterno": "mana-argentina-river-2026-entradas",
+      "titulo": "Maná en Argentina",
+      "lugar": "monumental",
+      "inicio": "2026-12-11T00:00:00.000Z",
+      "tipo": "recital",
+      "vistoPrimeraVez": "2026-12-04T11:31:00.036Z",
+      "vistoUltimaVez": "2026-12-04T11:31:00.036Z"
+    },
+    "indiehoy:nestor-en-bloque-en-obras": {
+      "fuente": "indiehoy",
+      "idExterno": "nestor-en-bloque-en-obras",
+      "titulo": "Néstor en Bloque en Obras",
+      "lugar": "obras",
+      "inicio": "2026-12-05T00:00:00.000Z",
+      "tipo": "recital",
+      "vistoPrimeraVez": "2026-12-04T11:31:00.036Z",
+      "vistoUltimaVez": "2026-12-04T11:31:00.036Z"
+    },
+    "indiehoy:rave3000-en-club-ciudad-de-buenos-aires": {
+      "fuente": "indiehoy",
+      "idExterno": "rave3000-en-club-ciudad-de-buenos-aires",
+      "titulo": "Rave3000 en Club Ciudad de Buenos Aires",
+      "lugar": "club-ciudad",
+      "inicio": "2026-12-11T21:00:00.000Z",
+      "tipo": "recital",
+      "vistoPrimeraVez": "2026-12-04T11:31:00.036Z",
+      "vistoUltimaVez": "2026-12-04T11:31:00.036Z"
+    },
+    "indiehoy:saramalacara-en-obras": {
+      "fuente": "indiehoy",
+      "idExterno": "saramalacara-en-obras",
+      "titulo": "Saramalacara en Obras",
+      "lugar": "obras",
+      "inicio": "2026-12-18T23:00:00.000Z",
+      "tipo": "recital",
+      "horaConfirmada": false,
+      "vistoPrimeraVez": "2026-12-04T11:31:00.036Z",
+      "vistoUltimaVez": "2026-12-04T11:31:00.036Z"
+    },
+    "indiehoy:simple-plan-argentina-2027": {
+      "fuente": "indiehoy",
+      "idExterno": "simple-plan-argentina-2027",
+      "titulo": "Simple Plan en Argentina",
+      "lugar": "obras",
+      "inicio": "2027-05-11T23:00:00.000Z",
+      "tipo": "recital",
+      "horaConfirmada": false,
+      "vistoPrimeraVez": "2026-12-04T11:31:00.036Z",
+      "vistoUltimaVez": "2026-12-04T11:31:00.036Z"
+    },
+    "indiehoy:till-lindemann-argentina-2027": {
+      "fuente": "indiehoy",
+      "idExterno": "till-lindemann-argentina-2027",
+      "titulo": "Till Lindemann en Argentina",
+      "lugar": "obras",
+      "inicio": "2027-04-18T23:00:00.000Z",
+      "tipo": "recital",
+      "horaConfirmada": false,
+      "vistoPrimeraVez": "2026-12-04T11:31:00.036Z",
+      "vistoUltimaVez": "2026-12-04T11:31:00.036Z"
+    },
+    "indiehoy:u2-argentina-2027": {
+      "fuente": "indiehoy",
+      "idExterno": "u2-argentina-2027",
+      "titulo": "U2 en Argentina",
+      "lugar": "monumental",
+      "inicio": "2027-03-23T23:00:00.000Z",
+      "tipo": "recital",
+      "horaConfirmada": false,
+      "vistoPrimeraVez": "2026-12-04T11:31:00.036Z",
+      "vistoUltimaVez": "2026-12-04T11:31:00.036Z"
+    },
+    "indiehoy:u2-argentina-2027-river-ultima-funcion": {
+      "fuente": "indiehoy",
+      "idExterno": "u2-argentina-2027-river-ultima-funcion",
+      "titulo": "U2 en Argentina",
+      "lugar": "monumental",
+      "inicio": "2027-03-27T23:00:00.000Z",
+      "tipo": "recital",
+      "horaConfirmada": false,
+      "vistoPrimeraVez": "2026-12-04T11:31:00.036Z",
+      "vistoUltimaVez": "2026-12-04T11:31:00.036Z"
+    },
+    "indiehoy:u2-argentina-marzo-25": {
+      "fuente": "indiehoy",
+      "idExterno": "u2-argentina-marzo-25",
+      "titulo": "U2 en Argentina",
+      "lugar": "monumental",
+      "inicio": "2027-03-25T23:00:00.000Z",
+      "tipo": "recital",
+      "horaConfirmada": false,
+      "vistoPrimeraVez": "2026-12-04T11:31:00.036Z",
+      "vistoUltimaVez": "2026-12-04T11:31:00.036Z"
+    },
+    "indiehoy:u2-argentina-river-plate-marzo-29": {
+      "fuente": "indiehoy",
+      "idExterno": "u2-argentina-river-plate-marzo-29",
+      "titulo": "U2 en Argentina",
+      "lugar": "monumental",
+      "inicio": "2027-03-29T23:00:00.000Z",
+      "tipo": "recital",
+      "horaConfirmada": false,
+      "vistoPrimeraVez": "2026-12-04T11:31:00.036Z",
+      "vistoUltimaVez": "2026-12-04T11:31:00.036Z"
+    },
     "thesportsdb:2635157": {
       "fuente": "thesportsdb",
       "idExterno": "2635157",
       "titulo": "River Plate vs Independiente",
       "lugar": "monumental",
-      "inicio": "2026-12-06T21:00:00.000Z",
+      "inicio": "2026-12-06T22:00:00.000Z",
       "tipo": "futbol",
       "vistoPrimeraVez": "2026-12-03T14:20:20.597Z",
-      "vistoUltimaVez": "2026-12-03T14:22:04.178Z"
+      "vistoUltimaVez": "2026-12-04T11:31:00.036Z"
     }
   },
-  "avisos": []
+  "avisos": [],
+  "salud": {
+    "thesportsdb": {
+      "fallasSeguidas": 0,
+      "vaciasSeguidas": 0,
+      "ultimoOk": "2026-12-04T11:31:00.036Z"
+    },
+    "indiehoy": {
+      "fallasSeguidas": 0,
+      "vaciasSeguidas": 0,
+      "ultimoOk": "2026-12-04T11:31:00.036Z"
+    }
+  }
 }

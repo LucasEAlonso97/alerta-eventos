@@ -176,3 +176,17 @@ describe("clima", () => {
     expect(mail?.lluvia["thesportsdb:2635157"]).toBe(80);
   });
 });
+
+describe("corridas atrasadas de GitHub Actions", () => {
+  it("la corrida del sábado que arranca el domingo a la 1 igual avisa el partido del domingo", () => {
+    const domingo1am = new Date("2026-12-06T04:15:00Z");
+    const mail = correr(estadoVacio(), [river], domingo1am);
+    expect(mail?.manana.map((e) => e.titulo)).toEqual(["River Plate vs Independiente"]);
+  });
+
+  it("el resumen del domingo sale aunque la corrida arranque el lunes de madrugada", () => {
+    const lunes3am = new Date("2026-12-07T06:00:00Z");
+    const mail = correr(estadoVacio(), [recitalMartes], lunes3am);
+    expect(mail?.semana.map((e) => e.titulo)).toEqual(["Recital en Obras"]);
+  });
+});

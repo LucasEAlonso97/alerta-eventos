@@ -20,7 +20,7 @@ import {
   type MotivoBaja,
   yaEnviado,
 } from "../estado/estado.js";
-import { diaDeSemana, diaLocal, horaDeEvento, sumarDias } from "../util/fechas.js";
+import { diaDeSemana, diaLocal, diaOperativo, horaDeEvento, sumarDias } from "../util/fechas.js";
 
 export type CambioMail = {
   evento: EventoGuardado;
@@ -74,7 +74,7 @@ export function decidirMail(
   ahora: Date,
   clima: Map<string, number> = new Map(),
 ): ContenidoMail | null {
-  const hoy = diaLocal(ahora);
+  const hoy = diaOperativo(ahora); // tolera corridas atrasadas (ver fechas.ts)
   const manana = sumarDias(hoy, 1);
   const pasadoManana = sumarDias(hoy, 2);
   const diaDe = (e: { inicio: string }) => diaLocal(new Date(e.inicio));

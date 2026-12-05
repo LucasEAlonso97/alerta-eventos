@@ -1,11 +1,16 @@
-# Corre todos los días a las 20:07 de Buenos Aires: consulta las fuentes,
+# Corre todos los días a la tarde-noche de Buenos Aires: consulta las fuentes,
 # manda el mail si corresponde, commitea el estado y publica la página y el
 # calendario en GitHub Pages.
 name: avisos
 
 on:
+  # GitHub puede atrasar (o saltear) corridas programadas cuando está cargado.
+  # Por eso hay dos horarios: si la primera ya mandó el mail, la segunda no
+  # repite nada (los avisos son idempotentes). Y la política tolera atrasos de
+  # hasta 12 h (ver diaOperativo en src/util/fechas.ts).
   schedule:
-    - cron: "7 23 * * *"   # 23:07 UTC = 20:07 en Buenos Aires
+    - cron: "47 21 * * *"  # 21:47 UTC = 18:47 en Buenos Aires
+    - cron: "17 23 * * *"  # 23:17 UTC = 20:17 en Buenos Aires
   workflow_dispatch: {}    # botón "Run workflow" para correrlo a mano
 
 # Nunca dos corridas a la vez (evita mails duplicados y conflictos en el estado)

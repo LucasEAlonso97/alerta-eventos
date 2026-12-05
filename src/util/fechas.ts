@@ -63,3 +63,12 @@ export function horaDeEvento(e: { inicio: string; horaConfirmada?: boolean }): s
 export function fechaHoraDeEvento(e: { inicio: string; horaConfirmada?: boolean }): string {
   return `${formatearDia(new Date(e.inicio))}, ${horaDeEvento(e)}`;
 }
+
+// GitHub Actions puede atrasar las corridas programadas varias horas. Una corrida
+// pensada para las 20:07 que arranca a la 1 de la mañana sigue siendo "la de anoche":
+// por eso el día que usa la política es el de 12 horas antes.
+const HORAS_TOLERANCIA_ATRASO = 12;
+
+export function diaOperativo(ahora: Date): string {
+  return diaLocal(new Date(ahora.getTime() - HORAS_TOLERANCIA_ATRASO * 3600_000));
+}

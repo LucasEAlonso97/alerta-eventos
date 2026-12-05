@@ -34,7 +34,7 @@ flowchart LR
     E --> W[GitHub Pages:<br/>página + calendario suscripto]
 ```
 
-Todo corre en **GitHub Actions**, una vez por día a las 20:07 (hora de Buenos Aires). No hay servidor ni base de datos: el estado es un archivo JSON que el propio workflow commitea, así que el historial de git funciona también como log.
+Todo corre en **GitHub Actions**, todas las tardes (hora de Buenos Aires). Como GitHub a veces atrasa varias horas las corridas programadas, hay dos horarios por día y la política trata una corrida de madrugada como "la de anoche". No hay servidor ni base de datos: el estado es un archivo JSON que el propio workflow commitea, así que el historial de git funciona también como log.
 
 ## Qué se avisa
 

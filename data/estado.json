@@ -31,16 +31,6 @@
       "vistoPrimeraVez": "2026-12-04T11:31:00.036Z",
       "vistoUltimaVez": "2026-12-09T07:42:18.585Z"
     },
-    "indiehoy:daniel-caesar-en-argentina": {
-      "fuente": "indiehoy",
-      "idExterno": "daniel-caesar-en-argentina",
-      "titulo": "Daniel Caesar en Argentina",
-      "lugar": "obras",
-      "inicio": "2026-12-05T22:00:00.000Z",
-      "tipo": "recital",
-      "vistoPrimeraVez": "2026-12-04T11:31:00.036Z",
-      "vistoUltimaVez": "2026-12-06T02:46:42.501Z"
-    },
     "indiehoy:deny-en-obras": {
       "fuente": "indiehoy",
       "idExterno": "deny-en-obras",
@@ -50,7 +40,7 @@
       "tipo": "recital",
       "horaConfirmada": false,
       "vistoPrimeraVez": "2026-12-04T11:31:00.036Z",
-      "vistoUltimaVez": "2026-12-12T12:20:38.698Z"
+      "vistoUltimaVez": "2026-12-13T09:18:27.095Z"
     },
     "indiehoy:foo-fighters-argentina-2027": {
       "fuente": "indiehoy",
@@ -61,7 +51,7 @@
       "tipo": "recital",
       "horaConfirmada": false,
       "vistoPrimeraVez": "2026-12-04T11:31:00.036Z",
-      "vistoUltimaVez": "2026-12-12T12:20:38.698Z"
+      "vistoUltimaVez": "2026-12-13T09:18:27.095Z"
     },
     "indiehoy:karol-g-en-argentina": {
       "fuente": "indiehoy",
@@ -72,7 +62,7 @@
       "tipo": "recital",
       "horaConfirmada": false,
       "vistoPrimeraVez": "2026-12-04T11:31:00.036Z",
-      "vistoUltimaVez": "2026-12-12T12:20:38.698Z"
+      "vistoUltimaVez": "2026-12-13T09:18:27.095Z"
     },
     "indiehoy:lp-en-argentina-2": {
       "fuente": "indiehoy",
@@ -83,7 +73,7 @@
       "tipo": "recital",
       "horaConfirmada": false,
       "vistoPrimeraVez": "2026-12-09T06:11:33.649Z",
-      "vistoUltimaVez": "2026-12-12T12:20:38.698Z"
+      "vistoUltimaVez": "2026-12-13T09:18:27.095Z"
     },
     "indiehoy:mana-argentina-river-2026-entradas": {
       "fuente": "indiehoy",
@@ -104,7 +94,7 @@
       "tipo": "recital",
       "horaConfirmada": false,
       "vistoPrimeraVez": "2026-12-10T09:58:28.536Z",
-      "vistoUltimaVez": "2026-12-12T12:20:38.698Z"
+      "vistoUltimaVez": "2026-12-13T09:18:27.095Z"
     },
     "indiehoy:rave3000-en-club-ciudad-de-buenos-aires": {
       "fuente": "indiehoy",
@@ -124,7 +114,7 @@
       "inicio": "2026-12-18T23:00:00.000Z",
       "tipo": "recital",
       "vistoPrimeraVez": "2026-12-04T11:31:00.036Z",
-      "vistoUltimaVez": "2026-12-12T12:20:38.698Z"
+      "vistoUltimaVez": "2026-12-13T09:18:27.095Z"
     },
     "indiehoy:simple-plan-argentina-2027": {
       "fuente": "indiehoy",
@@ -135,7 +125,7 @@
       "tipo": "recital",
       "horaConfirmada": false,
       "vistoPrimeraVez": "2026-12-04T11:31:00.036Z",
-      "vistoUltimaVez": "2026-12-12T12:20:38.698Z"
+      "vistoUltimaVez": "2026-12-13T09:18:27.095Z"
     },
     "indiehoy:till-lindemann-argentina-2027": {
       "fuente": "indiehoy",
@@ -146,7 +136,7 @@
       "tipo": "recital",
       "horaConfirmada": false,
       "vistoPrimeraVez": "2026-12-04T11:31:00.036Z",
-      "vistoUltimaVez": "2026-12-12T12:20:38.698Z"
+      "vistoUltimaVez": "2026-12-13T09:18:27.095Z"
     },
     "indiehoy:u2-argentina-2027": {
       "fuente": "indiehoy",
@@ -157,7 +147,7 @@
       "tipo": "recital",
       "horaConfirmada": false,
       "vistoPrimeraVez": "2026-12-04T11:31:00.036Z",
-      "vistoUltimaVez": "2026-12-12T12:20:38.698Z"
+      "vistoUltimaVez": "2026-12-13T09:18:27.095Z"
     },
     "indiehoy:u2-argentina-2027-river-ultima-funcion": {
       "fuente": "indiehoy",
@@ -168,7 +158,7 @@
       "tipo": "recital",
       "horaConfirmada": false,
       "vistoPrimeraVez": "2026-12-04T11:31:00.036Z",
-      "vistoUltimaVez": "2026-12-12T12:20:38.698Z"
+      "vistoUltimaVez": "2026-12-13T09:18:27.095Z"
     },
     "indiehoy:u2-argentina-marzo-25": {
       "fuente": "indiehoy",
@@ -179,7 +169,7 @@
       "tipo": "recital",
       "horaConfirmada": false,
       "vistoPrimeraVez": "2026-12-04T11:31:00.036Z",
-      "vistoUltimaVez": "2026-12-12T12:20:38.698Z"
+      "vistoUltimaVez": "2026-12-13T09:18:27.095Z"
     },
     "indiehoy:u2-argentina-river-plate-marzo-29": {
       "fuente": "indiehoy",
@@ -190,7 +180,7 @@
       "tipo": "recital",
       "horaConfirmada": false,
       "vistoPrimeraVez": "2026-12-04T11:31:00.036Z",
-      "vistoUltimaVez": "2026-12-12T12:20:38.698Z"
+      "vistoUltimaVez": "2026-12-13T09:18:27.095Z"
     },
     "thesportsdb:2635157": {
       "fuente": "thesportsdb",
@@ -285,13 +275,13 @@
     "thesportsdb": {
       "fallasSeguidas": 0,
       "vaciasSeguidas": 0,
-      "ultimoOk": "2026-12-12T12:20:38.698Z",
+      "ultimoOk": "2026-12-13T09:18:27.095Z",
       "ultimoProblema": "river: respondió 429 | platense: respondió 429 | seleccion: respondió 429 | defensores: respondió 429"
     },
     "indiehoy": {
       "fallasSeguidas": 0,
       "vaciasSeguidas": 0,
-      "ultimoOk": "2026-12-12T12:20:38.698Z"
+      "ultimoOk": "2026-12-13T09:18:27.095Z"
     }
   }
 }

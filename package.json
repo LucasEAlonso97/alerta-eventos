@@ -17,7 +17,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.10",
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "@types/nodemailer": "^8.0.2",
     "@vitest/coverage-v8": "^5.1.2",
     "tsx": "^4.23.15",
@@ -26,7 +26,7 @@
   },
   "dependencies": {
     "cheerio": "^1.2.0",
-    "nodemailer": "^10.6.3",
+    "nodemailer": "^10.6.6",
     "zod": "^4.6.7"
   }
 }

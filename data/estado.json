@@ -9,7 +9,7 @@
       "tipo": "recital",
       "horaConfirmada": false,
       "vistoPrimeraVez": "2026-12-04T11:31:00.036Z",
-      "vistoUltimaVez": "2026-12-19T02:13:47.116Z"
+      "vistoUltimaVez": "2026-12-20T00:02:05.540Z"
     },
     "indiehoy:foo-fighters-argentina-2027": {
       "fuente": "indiehoy",
@@ -20,7 +20,7 @@
       "tipo": "recital",
       "horaConfirmada": false,
       "vistoPrimeraVez": "2026-12-04T11:31:00.036Z",
-      "vistoUltimaVez": "2026-12-19T02:13:47.116Z"
+      "vistoUltimaVez": "2026-12-20T00:02:05.540Z"
     },
     "indiehoy:karol-g-en-argentina": {
       "fuente": "indiehoy",
@@ -31,7 +31,7 @@
       "tipo": "recital",
       "horaConfirmada": false,
       "vistoPrimeraVez": "2026-12-04T11:31:00.036Z",
-      "vistoUltimaVez": "2026-12-19T02:13:47.116Z"
+      "vistoUltimaVez": "2026-12-20T00:02:05.540Z"
     },
     "indiehoy:lp-en-argentina-2": {
       "fuente": "indiehoy",
@@ -42,7 +42,7 @@
       "tipo": "recital",
       "horaConfirmada": false,
       "vistoPrimeraVez": "2026-12-09T06:11:33.649Z",
-      "vistoUltimaVez": "2026-12-19T02:13:47.116Z"
+      "vistoUltimaVez": "2026-12-20T00:02:05.540Z"
     },
     "indiehoy:milo-j-en-river": {
       "fuente": "indiehoy",
@@ -53,7 +53,7 @@
       "tipo": "recital",
       "horaConfirmada": false,
       "vistoPrimeraVez": "2026-12-10T09:58:28.536Z",
-      "vistoUltimaVez": "2026-12-19T02:13:47.116Z"
+      "vistoUltimaVez": "2026-12-20T00:02:05.540Z"
     },
     "indiehoy:saramalacara-en-obras": {
       "fuente": "indiehoy",
@@ -74,7 +74,7 @@
       "tipo": "recital",
       "horaConfirmada": false,
       "vistoPrimeraVez": "2026-12-04T11:31:00.036Z",
-      "vistoUltimaVez": "2026-12-19T02:13:47.116Z"
+      "vistoUltimaVez": "2026-12-20T00:02:05.540Z"
     },
     "indiehoy:till-lindemann-argentina-2027": {
       "fuente": "indiehoy",
@@ -85,7 +85,7 @@
       "tipo": "recital",
       "horaConfirmada": false,
       "vistoPrimeraVez": "2026-12-04T11:31:00.036Z",
-      "vistoUltimaVez": "2026-12-19T02:13:47.116Z"
+      "vistoUltimaVez": "2026-12-20T00:02:05.540Z"
     },
     "indiehoy:u2-argentina-2027": {
       "fuente": "indiehoy",
@@ -96,7 +96,7 @@
       "tipo": "recital",
       "horaConfirmada": false,
       "vistoPrimeraVez": "2026-12-04T11:31:00.036Z",
-      "vistoUltimaVez": "2026-12-19T02:13:47.116Z"
+      "vistoUltimaVez": "2026-12-20T00:02:05.540Z"
     },
     "indiehoy:u2-argentina-2027-river-ultima-funcion": {
       "fuente": "indiehoy",
@@ -107,7 +107,7 @@
       "tipo": "recital",
       "horaConfirmada": false,
       "vistoPrimeraVez": "2026-12-04T11:31:00.036Z",
-      "vistoUltimaVez": "2026-12-19T02:13:47.116Z"
+      "vistoUltimaVez": "2026-12-20T00:02:05.540Z"
     },
     "indiehoy:u2-argentina-marzo-25": {
       "fuente": "indiehoy",
@@ -118,7 +118,7 @@
       "tipo": "recital",
       "horaConfirmada": false,
       "vistoPrimeraVez": "2026-12-04T11:31:00.036Z",
-      "vistoUltimaVez": "2026-12-19T02:13:47.116Z"
+      "vistoUltimaVez": "2026-12-20T00:02:05.540Z"
     },
     "indiehoy:u2-argentina-river-plate-marzo-29": {
       "fuente": "indiehoy",
@@ -129,17 +129,7 @@
       "tipo": "recital",
       "horaConfirmada": false,
       "vistoPrimeraVez": "2026-12-04T11:31:00.036Z",
-      "vistoUltimaVez": "2026-12-19T02:13:47.116Z"
-    },
-    "thesportsdb:2646774": {
-      "fuente": "thesportsdb",
-      "idExterno": "2646774",
-      "titulo": "River Plate vs Rosario Central",
-      "lugar": "monumental",
-      "inicio": "2026-12-12T21:00:00.000Z",
-      "tipo": "futbol",
-      "vistoPrimeraVez": "2026-12-09T06:11:33.649Z",
-      "vistoUltimaVez": "2026-12-09T07:42:18.585Z"
+      "vistoUltimaVez": "2026-12-20T00:02:05.540Z"
     },
     "thesportsdb:2653227": {
       "fuente": "thesportsdb",
@@ -150,7 +140,7 @@
       "tipo": "futbol",
       "horaConfirmada": false,
       "vistoPrimeraVez": "2026-12-18T01:00:46.501Z",
-      "vistoUltimaVez": "2026-12-18T02:21:11.966Z"
+      "vistoUltimaVez": "2026-12-20T00:02:05.540Z"
     }
   },
   "avisos": [
@@ -232,13 +222,13 @@
     "thesportsdb": {
       "fallasSeguidas": 0,
       "vaciasSeguidas": 0,
-      "ultimoOk": "2026-12-19T02:13:47.116Z",
+      "ultimoOk": "2026-12-20T00:02:05.540Z",
       "ultimoProblema": "river: respondió 429 | platense: respondió 429 | seleccion: respondió 429 | defensores: respondió 429"
     },
     "indiehoy": {
       "fallasSeguidas": 0,
       "vaciasSeguidas": 0,
-      "ultimoOk": "2026-12-19T02:13:47.116Z"
+      "ultimoOk": "2026-12-20T00:02:05.540Z"
     }
   }
 }

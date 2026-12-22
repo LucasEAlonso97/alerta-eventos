@@ -35,6 +35,8 @@ export type ContenidoMail = {
   cambios: CambioMail[];
   manana: EventoGuardado[];
   semana: EventoGuardado[];
+  semanaTranquila: boolean; // domingo sin nada en la semana
+  proximo?: EventoGuardado; // en una semana tranquila, lo próximo que viene
   impactos: Record<string, Impacto>; // clave -> nivel, para mostrar en el mail
   lluvia: Record<string, number>; // clave -> probabilidad, si es alta
   hoy: string; // día real de la corrida, para decir "Hoy" o "Mañana"
@@ -133,8 +135,11 @@ export function decidirMail(
     if (!conCambio.has(clave(e))) mananaEventos.push(e);
   }
 
-  // 4. Domingo: resumen de la semana (lunes a domingo próximo)
+  // 4. Domingo: resumen de la semana (lunes a domingo próximo).
+  //    Si la semana viene vacía, igual se manda un "semana tranquila": así el silencio
+  //    no se confunde con que el sistema dejó de andar.
   let semana: EventoGuardado[] = [];
+  let semanaTranquila = false;
   if (diaDeSemana(hoy) === DOMINGO && !yaEnviado(estado, idSemanal(hoy))) {
     const hasta = sumarDias(hoy, 7);
     const yaEnMail = new Set([...conCambio, ...mananaEventos.map(clave)]);
@@ -142,12 +147,17 @@ export function decidirMail(
       const d = diaDe(e);
       return d >= manana && d <= hasta && !yaEnMail.has(clave(e));
     });
-    if (semana.length > 0 || mananaEventos.length > 0) idsAviso.push(idSemanal(hoy));
+    idsAviso.push(idSemanal(hoy));
+    semanaTranquila =
+      semana.length === 0 && mananaEventos.length === 0 && bajas.length === 0 && cambiosMail.length === 0;
   }
 
-  if (bajas.length + cambiosMail.length + mananaEventos.length + semana.length === 0) {
+  if (!semanaTranquila && bajas.length + cambiosMail.length + mananaEventos.length + semana.length === 0) {
     return null;
   }
+
+  // Para la semana tranquila: qué es lo próximo que viene (para que sepa hasta cuándo)
+  const proximo = semanaTranquila ? futuros[0] : undefined;
 
   const eventosMencionados = [
     ...bajas.map((b) => clave(b.evento)),
@@ -164,11 +174,15 @@ export function decidirMail(
   }
 
   return {
-    asunto: armarAsunto(bajas, cambiosMail, mananaEventos, semana, hoyReal),
+    asunto: semanaTranquila
+      ? "😌 Semana tranquila: no hay eventos cerca de casa"
+      : armarAsunto(bajas, cambiosMail, mananaEventos, semana, hoyReal),
     bajas,
     cambios: cambiosMail,
     manana: mananaEventos,
     semana,
+    semanaTranquila,
+    ...(proximo ? { proximo } : {}),
     impactos: Object.fromEntries(eventosMencionados.map((k) => [k, impactos.get(k)?.nivel ?? "bajo"])),
     lluvia,
     hoy: hoyReal,

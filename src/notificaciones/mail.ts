@@ -80,6 +80,13 @@ export function renderTexto(m: ContenidoMail): string {
     partes.push("");
   }
 
+  if (m.semanaTranquila) {
+    partes.push("😌 SEMANA TRANQUILA");
+    partes.push("No hay partidos ni recitales cerca de casa en los próximos 7 días.");
+    if (m.proximo) partes.push(`Lo próximo: ${lineaEvento(m.proximo, true)}`);
+    partes.push("");
+  }
+
   if (m.semana.length > 0) {
     partes.push("📅 ESTA SEMANA  (🔴 se complica mucho · 🟡 se nota · 🟢 tranquilo)");
     for (const e of m.semana) partes.push(`${emoji(m, e)} ${lineaEvento(e, true)}`);
@@ -139,6 +146,16 @@ ${seccion("❌ Suspendidos", "#b91c1c", bajas)}
 ${seccion("⚠️ Cambios", "#b91c1c", cambios)}
 ${seccion(`🔴 ${cuandoEs(m.manana, m.hoy)}`, "#b91c1c", manana)}
 ${seccion("📅 Esta semana", "#1d4ed8", semana)}
+${
+  m.semanaTranquila
+    ? `<h2 style="font-size:18px;margin:24px 0 8px;color:#15803d">😌 Semana tranquila</h2>
+<p style="font-size:16px;margin:0 0 8px">No hay partidos ni recitales cerca de casa en los próximos 7 días.</p>${
+        m.proximo
+          ? `<p style="font-size:14px;color:#555;margin:0">Lo próximo: <b>${esc(m.proximo.titulo)}</b> — ${esc(fechaHoraDeEvento(m.proximo))} — ${esc(nombreLugar(m.proximo.lugar))}</p>`
+          : ""
+      }`
+    : ""
+}
 ${m.semana.length > 0 ? `<p style="font-size:13px;color:#555;margin-top:16px">🔴 se complica mucho · 🟡 se nota · 🟢 tranquilo</p>` : ""}
 <p style="font-size:12px;color:#888;margin-top:32px">Aviso automático de eventos cerca de casa.${
     m.manana.length + m.cambios.length > 0 ? " Abrí el adjunto para agregarlos al calendario." : ""

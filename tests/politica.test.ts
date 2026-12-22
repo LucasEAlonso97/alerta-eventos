@@ -69,8 +69,18 @@ describe("política de envío", () => {
     expect(mail?.asunto).toBe("📅 Esta semana hay 1 evento cerca de casa");
   });
 
-  it("un domingo sin eventos no manda nada", () => {
-    expect(correr(estadoVacio(), [], DOMINGO)).toBeNull();
+  it("un domingo sin eventos manda 'semana tranquila' con lo próximo, una sola vez", () => {
+    const estado = estadoVacio();
+    const lejano = { ...recitalMartes, idExterno: "lejos", inicio: new Date("2027-01-20T23:00:00Z") };
+    const mail = correr(estado, [lejano], DOMINGO);
+    expect(mail?.semanaTranquila).toBe(true);
+    expect(mail?.asunto).toBe("😌 Semana tranquila: no hay eventos cerca de casa");
+    expect(mail?.proximo?.idExterno).toBe("lejos");
+    expect(correr(estado, [lejano], DOMINGO)).toBeNull();
+  });
+
+  it("un día de semana sin eventos no manda nada", () => {
+    expect(correr(estadoVacio(), [], SABADO)).toBeNull();
   });
 
   it("avisa un cambio de horario de algo que ya se había avisado", () => {

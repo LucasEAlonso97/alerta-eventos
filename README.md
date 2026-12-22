@@ -44,6 +44,7 @@ Todo corre en **GitHub Actions**, todas las tardes (hora de Buenos Aires). Como 
 | ⚠️ **Cambio** | Cuando se detecta | Eventos ya avisados que cambiaron de fecha, hora o lugar (de hoy a pasado mañana) |
 | ❌ **Suspendido** | Cuando se detecta | Eventos ya avisados que se suspendieron, cancelaron o desaparecieron de la agenda |
 | 📅 **Resumen semanal** | Domingo a la noche | Todo lo de la semana, con su nivel de impacto |
+| 😌 **Semana tranquila** | Domingo a la noche, si no hay nada | Aviso de que no hay eventos y cuál es lo próximo (así el silencio no parece una falla) |
 
 Todo se agrupa en un solo mail. Si no hay nada importante, no se manda nada.
 

@@ -21,6 +21,7 @@ const mail = (cambios: Partial<ContenidoMail>): ContenidoMail => ({
   cambios: [],
   manana: [],
   semana: [],
+  semanaTranquila: false,
   impactos: {},
   lluvia: {},
   hoy: "2026-12-05",
@@ -100,5 +101,17 @@ describe("configuración y alertas", () => {
       "problema",
     );
     expect(textoAlerta({ tipo: "recuperada", fuente: "indiehoy" }).asunto).toContain("volvió a funcionar");
+  });
+});
+
+describe("semana tranquila", () => {
+  it("dice que no hay nada y cuál es lo próximo", () => {
+    const m = mail({
+      semanaTranquila: true,
+      proximo: evento({ titulo: "River Plate vs Inter Miami", inicio: "2027-01-20T23:00:00.000Z" }),
+    });
+    expect(renderTexto(m)).toContain("SEMANA TRANQUILA");
+    expect(renderTexto(m)).toContain("Lo próximo: River Plate vs Inter Miami — miércoles 20/1, 20:00");
+    expect(renderHtml(m)).toContain("Semana tranquila");
   });
 });

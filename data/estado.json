@@ -9,7 +9,7 @@
       "tipo": "recital",
       "horaConfirmada": false,
       "vistoPrimeraVez": "2026-12-04T11:31:00.036Z",
-      "vistoUltimaVez": "2026-12-22T02:52:36.389Z"
+      "vistoUltimaVez": "2026-12-22T03:56:30.593Z"
     },
     "indiehoy:foo-fighters-argentina-2027": {
       "fuente": "indiehoy",
@@ -20,7 +20,7 @@
       "tipo": "recital",
       "horaConfirmada": false,
       "vistoPrimeraVez": "2026-12-04T11:31:00.036Z",
-      "vistoUltimaVez": "2026-12-22T02:52:36.389Z"
+      "vistoUltimaVez": "2026-12-22T03:56:30.593Z"
     },
     "indiehoy:karol-g-en-argentina": {
       "fuente": "indiehoy",
@@ -31,7 +31,7 @@
       "tipo": "recital",
       "horaConfirmada": false,
       "vistoPrimeraVez": "2026-12-04T11:31:00.036Z",
-      "vistoUltimaVez": "2026-12-22T02:52:36.389Z"
+      "vistoUltimaVez": "2026-12-22T03:56:30.593Z"
     },
     "indiehoy:lp-en-argentina-2": {
       "fuente": "indiehoy",
@@ -42,7 +42,7 @@
       "tipo": "recital",
       "horaConfirmada": false,
       "vistoPrimeraVez": "2026-12-09T06:11:33.649Z",
-      "vistoUltimaVez": "2026-12-22T02:52:36.389Z"
+      "vistoUltimaVez": "2026-12-22T03:56:30.593Z"
     },
     "indiehoy:milo-j-en-river": {
       "fuente": "indiehoy",
@@ -53,7 +53,7 @@
       "tipo": "recital",
       "horaConfirmada": false,
       "vistoPrimeraVez": "2026-12-10T09:58:28.536Z",
-      "vistoUltimaVez": "2026-12-22T02:52:36.389Z"
+      "vistoUltimaVez": "2026-12-22T03:56:30.593Z"
     },
     "indiehoy:saramalacara-en-obras": {
       "fuente": "indiehoy",
@@ -74,7 +74,7 @@
       "tipo": "recital",
       "horaConfirmada": false,
       "vistoPrimeraVez": "2026-12-04T11:31:00.036Z",
-      "vistoUltimaVez": "2026-12-22T02:52:36.389Z"
+      "vistoUltimaVez": "2026-12-22T03:56:30.593Z"
     },
     "indiehoy:till-lindemann-argentina-2027": {
       "fuente": "indiehoy",
@@ -85,7 +85,7 @@
       "tipo": "recital",
       "horaConfirmada": false,
       "vistoPrimeraVez": "2026-12-04T11:31:00.036Z",
-      "vistoUltimaVez": "2026-12-22T02:52:36.389Z"
+      "vistoUltimaVez": "2026-12-22T03:56:30.593Z"
     },
     "indiehoy:u2-argentina-2027": {
       "fuente": "indiehoy",
@@ -96,7 +96,7 @@
       "tipo": "recital",
       "horaConfirmada": false,
       "vistoPrimeraVez": "2026-12-04T11:31:00.036Z",
-      "vistoUltimaVez": "2026-12-22T02:52:36.389Z"
+      "vistoUltimaVez": "2026-12-22T03:56:30.593Z"
     },
     "indiehoy:u2-argentina-2027-river-ultima-funcion": {
       "fuente": "indiehoy",
@@ -107,7 +107,7 @@
       "tipo": "recital",
       "horaConfirmada": false,
       "vistoPrimeraVez": "2026-12-04T11:31:00.036Z",
-      "vistoUltimaVez": "2026-12-22T02:52:36.389Z"
+      "vistoUltimaVez": "2026-12-22T03:56:30.593Z"
     },
     "indiehoy:u2-argentina-marzo-25": {
       "fuente": "indiehoy",
@@ -118,7 +118,7 @@
       "tipo": "recital",
       "horaConfirmada": false,
       "vistoPrimeraVez": "2026-12-04T11:31:00.036Z",
-      "vistoUltimaVez": "2026-12-22T02:52:36.389Z"
+      "vistoUltimaVez": "2026-12-22T03:56:30.593Z"
     },
     "indiehoy:u2-argentina-river-plate-marzo-29": {
       "fuente": "indiehoy",
@@ -129,7 +129,7 @@
       "tipo": "recital",
       "horaConfirmada": false,
       "vistoPrimeraVez": "2026-12-04T11:31:00.036Z",
-      "vistoUltimaVez": "2026-12-22T02:52:36.389Z"
+      "vistoUltimaVez": "2026-12-22T03:56:30.593Z"
     },
     "thesportsdb:2653227": {
       "fuente": "thesportsdb",
@@ -140,7 +140,7 @@
       "tipo": "futbol",
       "horaConfirmada": false,
       "vistoPrimeraVez": "2026-12-18T01:00:46.501Z",
-      "vistoUltimaVez": "2026-12-22T02:52:36.389Z"
+      "vistoUltimaVez": "2026-12-22T03:56:30.593Z"
     }
   },
   "avisos": [
@@ -222,13 +222,13 @@
     "thesportsdb": {
       "fallasSeguidas": 0,
       "vaciasSeguidas": 0,
-      "ultimoOk": "2026-12-22T02:52:36.389Z",
+      "ultimoOk": "2026-12-22T03:56:30.593Z",
       "ultimoProblema": "river: respondió 429 | platense: respondió 429 | seleccion: respondió 429 | defensores: respondió 429"
     },
     "indiehoy": {
       "fallasSeguidas": 0,
       "vaciasSeguidas": 0,
-      "ultimoOk": "2026-12-22T02:52:36.389Z"
+      "ultimoOk": "2026-12-22T03:56:30.593Z"
     }
   }
 }

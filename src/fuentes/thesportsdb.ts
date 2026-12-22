@@ -98,9 +98,16 @@ export function crearTheSportsDb(opciones: { pedir?: (url: string) => Promise<un
   const pedir =
     opciones.pedir ??
     (async (url: string) => {
-      const res = await fetch(url, { signal: AbortSignal.timeout(30_000) });
-      if (!res.ok) throw new Error(`respondió ${res.status}`);
-      return res.json();
+      // El plan gratis tiene límite de pedidos por minuto (429): un reintento con espera alcanza
+      for (let intento = 1; ; intento++) {
+        const res = await fetch(url, { signal: AbortSignal.timeout(30_000) });
+        if (res.status === 429 && intento < 3) {
+          await new Promise((r) => setTimeout(r, 5_000 * intento));
+          continue;
+        }
+        if (!res.ok) throw new Error(`respondió ${res.status}`);
+        return res.json();
+      }
     });
 
   return {

@@ -23,6 +23,7 @@ const mail = (cambios: Partial<ContenidoMail>): ContenidoMail => ({
   semana: [],
   impactos: {},
   lluvia: {},
+  hoy: "2026-12-05",
   idsAviso: [],
   eventosMencionados: [],
   ...cambios,
@@ -32,6 +33,7 @@ describe("contenido del mail", () => {
   it("mañana: hora, desde cuándo se complica y lluvia", () => {
     const m = mail({ manana: [evento()], lluvia: { "thesportsdb:1": 70 } });
     const texto = renderTexto(m);
+    expect(texto).toContain("🔴 MAÑANA");
     expect(texto).toContain("River Plate vs Independiente — 18:00 — Estadio Monumental");
     expect(texto).toContain("se complica desde las 15:00");
     expect(texto).toContain("70% de lluvia");

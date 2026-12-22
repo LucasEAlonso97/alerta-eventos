@@ -190,3 +190,49 @@ describe("corridas atrasadas de GitHub Actions", () => {
     expect(mail?.semana.map((e) => e.titulo)).toEqual(["Recital en Obras"]);
   });
 });
+
+describe("corridas MUY atrasadas", () => {
+  it("si la corrida arranca al mediodía, avisa lo de esta noche como 'Hoy'", () => {
+    const domingoMediodia = new Date("2026-12-06T15:00:00Z"); // 12:00, River a las 18:00
+    const mail = correr(estadoVacio(), [river], domingoMediodia);
+    expect(mail?.asunto).toBe("🔴 Hoy: River Plate vs Independiente a las 18:00 (Estadio Monumental)");
+  });
+});
+
+describe("ids que cambian (Indie Hoy renombró el slug de Airbag)", () => {
+  const airbag = (slug: string): Evento => ({
+    fuente: "indiehoy",
+    idExterno: slug,
+    titulo: "Airbag en River",
+    lugar: "monumental",
+    inicio: new Date("2026-12-11T23:00:00Z"),
+    tipo: "recital",
+  });
+  const completos = [{ fuente: "indiehoy", lugar: "monumental" }];
+
+  it("un slug nuevo para el mismo evento no genera 'ya no figura' ni un aviso repetido", () => {
+    const estado = estadoVacio();
+    const jueves = new Date("2026-12-10T23:07:00Z");
+    const c1 = aplicarEventos(estado, [airbag("airbag-river")], jueves, completos);
+    const m1 = decidirMail(estado, c1, jueves);
+    if (m1) registrarAvisos(estado, m1.idsAviso, m1.eventosMencionados, jueves);
+    expect(m1?.manana).toHaveLength(1);
+
+    // Al rato, el sitio lo lista con otro slug
+    const c2 = aplicarEventos(estado, [airbag("airbag-estadio-river-plate")], jueves, completos);
+    expect(c2).toEqual([]);
+    expect(decidirMail(estado, c2, jueves)).toBeNull();
+    expect(Object.keys(estado.eventos)).toEqual(["indiehoy:airbag-estadio-river-plate"]);
+  });
+
+  it("si el sitio lista el mismo evento dos veces, queda uno solo", () => {
+    const estado = estadoVacio();
+    aplicarEventos(
+      estado,
+      [airbag("airbag-en-river"), airbag("airbag-estadio-river-plate")],
+      VIERNES,
+      completos,
+    );
+    expect(Object.keys(estado.eventos)).toHaveLength(1);
+  });
+});

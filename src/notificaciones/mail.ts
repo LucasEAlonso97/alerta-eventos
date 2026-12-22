@@ -6,7 +6,7 @@ import { clave, type EventoGuardado } from "../estado/estado.js";
 import type { Alerta } from "../monitoreo/salud.js";
 import { fechaHoraDeEvento, formatearDia, formatearHora, horaDeEvento } from "../util/fechas.js";
 import { HORAS_ANTES_COMPLICADO, renderIcs } from "./calendario.js";
-import { type ContenidoMail, nombreLugar, TEXTO_BAJA } from "./politica.js";
+import { type ContenidoMail, cuandoEs, nombreLugar, TEXTO_BAJA } from "./politica.js";
 
 export type ConfigMail = {
   usuario: string; // tu cuenta de Gmail
@@ -72,7 +72,7 @@ export function renderTexto(m: ContenidoMail): string {
   }
 
   if (m.manana.length > 0) {
-    partes.push("🔴 MAÑANA");
+    partes.push(`🔴 ${cuandoEs(m.manana, m.hoy).toUpperCase()}`);
     for (const e of m.manana) {
       partes.push(`• ${lineaEvento(e, false)}`);
       partes.push(`  ${textoComplicado(m, e)}`);
@@ -137,7 +137,7 @@ export function renderHtml(m: ContenidoMail): string {
   return `<!doctype html><html><body style="margin:0;padding:16px;font-family:Arial,Helvetica,sans-serif;color:#222;max-width:560px">
 ${seccion("❌ Suspendidos", "#b91c1c", bajas)}
 ${seccion("⚠️ Cambios", "#b91c1c", cambios)}
-${seccion("🔴 Mañana", "#b91c1c", manana)}
+${seccion(`🔴 ${cuandoEs(m.manana, m.hoy)}`, "#b91c1c", manana)}
 ${seccion("📅 Esta semana", "#1d4ed8", semana)}
 ${m.semana.length > 0 ? `<p style="font-size:13px;color:#555;margin-top:16px">🔴 se complica mucho · 🟡 se nota · 🟢 tranquilo</p>` : ""}
 <p style="font-size:12px;color:#888;margin-top:32px">Aviso automático de eventos cerca de casa.${

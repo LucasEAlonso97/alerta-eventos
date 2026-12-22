@@ -127,6 +127,8 @@ export function aplicarEventos(
   const ahoraIso = ahora.toISOString();
   const vistos = new Set<string>();
 
+  eventos = reconciliarIds(estado, eventos);
+
   for (const e of eventos) {
     const k = clave(e);
     vistos.add(k);
@@ -175,6 +177,45 @@ export function aplicarEventos(
   }
 
   return cambios;
+}
+
+// Mismo lugar, misma fuente y mismo día = mismo evento, aunque cambie el id.
+// (Pasó de verdad: Indie Hoy cambió el slug de Airbag dos veces en dos días y llegó
+// a listarlo dos veces a la vez.)
+function grupo(e: { fuente: string; lugar: string; inicio: Date | string }): string {
+  return `${e.fuente}|${e.lugar}|${diaLocal(new Date(e.inicio))}`;
+}
+
+// 1. Si una fuente trae el mismo evento dos veces, queda uno (el que ya conocíamos, si hay).
+// 2. Si un evento llega con un id nuevo pero ya teníamos uno igual (mismo grupo) que no
+//    vino en esta corrida, es el mismo con otro nombre: se le cambia el id en el estado
+//    y en los avisos, así no se avisa "ya no figura" ni se repiten mails.
+function reconciliarIds(estado: Estado, eventos: Evento[]): Evento[] {
+  const porGrupo = new Map<string, Evento>();
+  for (const e of eventos) {
+    const g = grupo(e);
+    const previo = porGrupo.get(g);
+    if (!previo || (!estado.eventos[clave(previo)] && estado.eventos[clave(e)])) porGrupo.set(g, e);
+  }
+  const unicos = [...porGrupo.values()];
+  const clavesEntrantes = new Set(unicos.map(clave));
+
+  for (const e of unicos) {
+    const nueva = clave(e);
+    if (estado.eventos[nueva]) continue;
+    const viejo = Object.entries(estado.eventos).find(
+      ([k, g]) => !clavesEntrantes.has(k) && grupo(g) === grupo(e),
+    );
+    if (!viejo) continue;
+    const [anterior, guardado] = viejo;
+    delete estado.eventos[anterior];
+    estado.eventos[nueva] = { ...guardado, idExterno: e.idExterno };
+    for (const a of estado.avisos) {
+      a.id = a.id.replace(anterior, nueva);
+      a.eventos = a.eventos.map((k) => (k === anterior ? nueva : k));
+    }
+  }
+  return unicos;
 }
 
 export function yaEnviado(estado: Estado, idAviso: string): boolean {

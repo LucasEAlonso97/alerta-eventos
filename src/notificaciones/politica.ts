@@ -37,6 +37,7 @@ export type ContenidoMail = {
   semana: EventoGuardado[];
   impactos: Record<string, Impacto>; // clave -> nivel, para mostrar en el mail
   lluvia: Record<string, number>; // clave -> probabilidad, si es alta
+  hoy: string; // día real de la corrida, para decir "Hoy" o "Mañana"
   idsAviso: string[]; // se registran en el estado DESPUÉS de enviar
   eventosMencionados: string[];
 };
@@ -116,10 +117,14 @@ export function decidirMail(
   }
   const conCambio = new Set(cambiosMail.map((c) => clave(c.evento)));
 
-  // 3. Eventos de impacto alto de mañana que todavía no se avisaron
+  // 3. Eventos de impacto alto de hoy o mañana que todavía no se avisaron.
+  //    Se usa el día REAL (no el operativo): si GitHub largó la corrida a la mañana,
+  //    igual se avisa lo de hoy a la noche en vez de perderlo.
+  const hoyReal = diaLocal(ahora);
+  const mananaReal = sumarDias(hoyReal, 1);
   const mananaEventos: EventoGuardado[] = [];
   for (const e of futuros) {
-    if (diaDe(e) !== manana) continue;
+    if (diaDe(e) !== manana && diaDe(e) !== hoyReal && diaDe(e) !== mananaReal) continue;
     if (nivel(e) !== "alto") continue;
     const id = idPrevio(e);
     if (yaEnviado(estado, id)) continue;
@@ -159,16 +164,25 @@ export function decidirMail(
   }
 
   return {
-    asunto: armarAsunto(bajas, cambiosMail, mananaEventos, semana),
+    asunto: armarAsunto(bajas, cambiosMail, mananaEventos, semana, hoyReal),
     bajas,
     cambios: cambiosMail,
     manana: mananaEventos,
     semana,
     impactos: Object.fromEntries(eventosMencionados.map((k) => [k, impactos.get(k)?.nivel ?? "bajo"])),
     lluvia,
+    hoy: hoyReal,
     idsAviso,
     eventosMencionados,
   };
+}
+
+// "Hoy", "Mañana" o "Próximamente" (si hay de los dos)
+export function cuandoEs(eventos: { inicio: string }[], hoyReal: string): string {
+  const dias = new Set(eventos.map((e) => diaLocal(new Date(e.inicio))));
+  if (dias.size === 1 && dias.has(hoyReal)) return "Hoy";
+  if (dias.size === 1) return "Mañana";
+  return "Hoy y mañana";
 }
 
 export const TEXTO_BAJA: Record<MotivoBaja, string> = {
@@ -183,6 +197,7 @@ function armarAsunto(
   cambios: CambioMail[],
   manana: EventoGuardado[],
   semana: EventoGuardado[],
+  hoyReal: string,
 ): string {
   const corto = (e: EventoGuardado) =>
     e.horaConfirmada === false
@@ -203,9 +218,10 @@ function armarAsunto(
   }
   const primeroManana = manana[0];
   if (primeroManana) {
+    const cuando = cuandoEs(manana, hoyReal);
     return manana.length === 1
-      ? `🔴 Mañana: ${corto(primeroManana)}`
-      : `🔴 Mañana hay ${manana.length} eventos cerca de casa`;
+      ? `🔴 ${cuando}: ${corto(primeroManana)}`
+      : `🔴 ${cuando} hay ${manana.length} eventos cerca de casa`;
   }
   return semana.length === 1
     ? "📅 Esta semana hay 1 evento cerca de casa"

@@ -72,13 +72,32 @@ describe("sitio de GitHub Pages", () => {
     const carpeta = await mkdtemp(join(tmpdir(), "sitio-"));
     const estado = estadoVacio();
     estado.eventos["thesportsdb:1"] = guardado();
-    await generarSitio(estado, ahora, new Map(), carpeta);
+    estado.eventos["indiehoy:pasado"] = guardado({
+      fuente: "indiehoy",
+      idExterno: "pasado",
+      titulo: "Recital que ya fue",
+      inicio: "2026-11-20T23:00:00.000Z",
+      tipo: "recital",
+    });
+    estado.salud.indiehoy = { fallasSeguidas: 2, vaciasSeguidas: 0 };
+    await generarSitio(estado, ahora, undefined, carpeta);
     const html = await readFile(join(carpeta, "index.html"), "utf8");
     expect(html).toContain("River Plate vs Independiente");
+    expect(html).toContain("estadio enorme · operativo policial"); // el porqué
+    expect(html).toContain("Lo que pasó en el último mes (1)");
+    expect(html).toContain("Alguna fuente está fallando");
     expect(html).toContain("webcal://lucasealonso97.github.io/alerta-eventos/calendario.ics");
     expect(await readFile(join(carpeta, "calendario.ics"), "utf8")).toContain(
       "X-WR-CALNAME:Eventos cerca de casa",
     );
+  });
+});
+
+describe("feriados", () => {
+  it("lee la respuesta de ArgentinaDatos", async () => {
+    const { parsearFeriados } = await import("../src/fuentes/feriados.js");
+    const f = parsearFeriados([{ fecha: "2027-01-01", tipo: "inamovible", nombre: "Año nuevo" }]);
+    expect(f.has("2027-01-01")).toBe(true);
   });
 });
 

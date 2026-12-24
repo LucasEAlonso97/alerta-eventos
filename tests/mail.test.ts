@@ -23,7 +23,7 @@ const mail = (cambios: Partial<ContenidoMail>): ContenidoMail => ({
   semana: [],
   semanaTranquila: false,
   impactos: {},
-  lluvia: {},
+  porque: {},
   hoy: "2026-12-05",
   idsAviso: [],
   eventosMencionados: [],
@@ -31,15 +31,17 @@ const mail = (cambios: Partial<ContenidoMail>): ContenidoMail => ({
 });
 
 describe("contenido del mail", () => {
-  it("mañana: hora, desde cuándo se complica y lluvia", () => {
-    const m = mail({ manana: [evento()], lluvia: { "thesportsdb:1": 70 } });
+  it("mañana: hora, desde cuándo se complica y por qué", () => {
+    const m = mail({ manana: [evento()], porque: { "thesportsdb:1": ["estadio enorme", "70% de lluvia"] } });
     const texto = renderTexto(m);
     expect(texto).toContain("🔴 MAÑANA");
     expect(texto).toContain("River Plate vs Independiente — 18:00 — Estadio Monumental");
     expect(texto).toContain("se complica desde las 15:00 y de nuevo a la salida, tipo 20:00");
     expect(texto).toContain("Todos los próximos eventos: https://lucasealonso97.github.io/alerta-eventos/");
     expect(renderHtml(m)).toContain("Ver todos los próximos eventos →");
-    expect(texto).toContain("70% de lluvia");
+    expect(texto).toContain("Por qué: estadio enorme · 70% de lluvia");
+    expect(renderHtml(m)).toContain("Por qué: estadio enorme · 70% de lluvia");
+    expect(texto).toContain("Respondé este mail");
     expect(renderHtml(m)).toContain("<b>18:00</b>");
   });
 

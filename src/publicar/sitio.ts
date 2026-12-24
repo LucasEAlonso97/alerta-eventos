@@ -3,7 +3,14 @@
 //  - index.html: página simple con los próximos eventos
 
 import { mkdir, writeFile } from "node:fs/promises";
-import { calcularImpactos, EMOJI_IMPACTO, type Impacto } from "../dominio/impacto.js";
+import {
+  calcularImpactos,
+  EMOJI_IMPACTO,
+  ENTORNO_VACIO,
+  type Entorno,
+  type Impacto,
+  type ResultadoImpacto,
+} from "../dominio/impacto.js";
 import { clave, type Estado, type EventoGuardado, estaProgramado } from "../estado/estado.js";
 import { HORAS_ANTES_COMPLICADO, horaDeSalida, renderIcs } from "../notificaciones/calendario.js";
 import { eventosFuturos, nombreLugar } from "../notificaciones/politica.js";
@@ -42,7 +49,7 @@ function tituloDia(dia: string): string {
   return texto.charAt(0).toUpperCase() + texto.slice(1);
 }
 
-function tarjeta(e: EventoGuardado, nivel: Impacto): string {
+function tarjeta(e: EventoGuardado, nivel: Impacto, etiquetas: string[]): string {
   const sinHora = e.horaConfirmada === false;
   const inicio = new Date(e.inicio);
   const desde = new Date(inicio.getTime() - HORAS_ANTES_COMPLICADO * 3600_000);
@@ -57,17 +64,37 @@ function tarjeta(e: EventoGuardado, nivel: Impacto): string {
           <h3>${esc(e.titulo)}</h3>
           <p class="lugar">${esc(nombreLugar(e.lugar))}</p>
           ${nota}
+          ${nivel !== "bajo" && etiquetas.length > 0 ? `<p class="porque">${esc(etiquetas.join(" · "))}</p>` : ""}
         </div>
         <span class="chip" title="${TEXTO_NIVEL[nivel]}">${EMOJI_IMPACTO[nivel]}<span class="chip-texto"> ${TEXTO_NIVEL[nivel]}</span></span>
       </li>`;
 }
 
-export function renderPagina(
-  eventos: EventoGuardado[],
-  impactos: Record<string, Impacto>,
-  ahora: Date,
-  urlBase: string,
-): string {
+export type DatosPagina = {
+  eventos: EventoGuardado[];
+  impactos: Map<string, ResultadoImpacto>;
+  pasados: EventoGuardado[]; // del último mes, más reciente primero
+  sistemaOk: boolean;
+  ahora: Date;
+  urlBase: string;
+};
+
+function historial(pasados: EventoGuardado[], impactos: Map<string, ResultadoImpacto>): string {
+  if (pasados.length === 0) return "";
+  const filas = pasados
+    .map(
+      (e) =>
+        `<li><span>${EMOJI_IMPACTO[impactos.get(clave(e))?.nivel ?? "bajo"]}</span> <span class="h-fecha">${esc(formatearDia(new Date(e.inicio)))}</span> ${esc(e.titulo)}</li>`,
+    )
+    .join("");
+  return `
+  <details class="historial">
+    <summary>Lo que pasó en el último mes (${pasados.length})</summary>
+    <ul>${filas}</ul>
+  </details>`;
+}
+
+export function renderPagina({ eventos, impactos, pasados, sistemaOk, ahora, urlBase }: DatosPagina): string {
   const urlIcs = `${urlBase}calendario.ics`;
   const webcal = urlIcs.replace(/^https:/, "webcal:");
   const google = `https://calendar.google.com/calendar/r?cid=${encodeURIComponent(webcal)}`;
@@ -81,8 +108,13 @@ export function renderPagina(
     .map(
       ([dia, lista]) => `
     <section class="dia" data-dia="${dia}">
-      <h2>${esc(tituloDia(dia))}</h2>
-      <ul>${lista.map((e) => tarjeta(e, impactos[clave(e)] ?? "bajo")).join("")}
+      <h2><span class="titulo-dia">${esc(tituloDia(dia))}</span><span class="falta"></span></h2>
+      <ul>${lista
+        .map((e) => {
+          const r = impactos.get(clave(e));
+          return tarjeta(e, r?.nivel ?? "bajo", r?.etiquetas ?? []);
+        })
+        .join("")}
       </ul>
     </section>`,
     )
@@ -147,6 +179,16 @@ export function renderPagina(
     padding: 14px; border-radius: 12px; background: var(--acento); color: var(--sobre-acento); }
   .boton + .boton { margin-top: 10px; background: transparent; color: var(--acento); border: 1.5px solid var(--borde); }
   footer { text-align: center; color: var(--suave); font-size: 13px; margin-top: 28px; }
+  .porque { margin: 6px 0 0; font-size: 13px; color: var(--suave); }
+  .falta { font-weight: 400; text-transform: none; letter-spacing: 0; }
+  .historial { margin-top: 28px; background: var(--tarjeta); border: 1px solid var(--borde);
+    border-radius: var(--radio); padding: 14px 16px; }
+  .historial summary { cursor: pointer; font-weight: 600; font-size: 15px; }
+  .historial ul { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 6px; font-size: 14px; }
+  .h-fecha { color: var(--suave); }
+  .estado { display: inline-flex; align-items: center; gap: 6px; }
+  .estado::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--bajo); }
+  .estado.falla::before { background: var(--medio); }
   @media (min-width: 480px) {
     .chip-texto { display: inline; font-size: 13px; color: var(--suave); }
     .chip { white-space: nowrap; }
@@ -171,7 +213,15 @@ export function renderPagina(
     <a class="boton" href="${esc(webcal)}">Agregar en iPhone</a>
     <a class="boton" href="${esc(google)}">Agregar en Google Calendar</a>
   </section>
-  <footer>Se actualiza todos los días por la tarde.</footer>
+  ${historial(pasados, impactos)}
+  <footer>
+    ${
+      sistemaOk
+        ? '<span class="estado">Funcionando</span>'
+        : '<span class="estado falla">Alguna fuente está fallando: puede faltar información</span>'
+    }
+    <br>Se actualiza todos los días por la tarde.
+  </footer>
 </div>
 <script>
   // "Hoy" / "Mañana" según el día en que se abre la página (hora de Buenos Aires),
@@ -182,9 +232,14 @@ export function renderPagina(
     var manana = f.format(new Date(Date.now() + 864e5));
     document.querySelectorAll(".dia").forEach(function (s) {
       var d = s.getAttribute("data-dia");
+      var titulo = s.querySelector(".titulo-dia");
       if (d < hoy) s.hidden = true;
-      else if (d === hoy) s.querySelector("h2").textContent = "Hoy";
-      else if (d === manana) s.querySelector("h2").textContent = "Mañana";
+      else if (d === hoy) titulo.textContent = "Hoy";
+      else if (d === manana) titulo.textContent = "Mañana";
+      else {
+        var dias = Math.round((Date.parse(d) - Date.parse(hoy)) / 864e5);
+        s.querySelector(".falta").textContent = " · en " + dias + " días";
+      }
     });
   })();
 </script>
@@ -193,16 +248,28 @@ export function renderPagina(
 `;
 }
 
+const DIAS_HISTORIAL = 30;
+
 export async function generarSitio(
   estado: Estado,
   ahora: Date,
-  clima: Map<string, number>,
+  entorno: Entorno = ENTORNO_VACIO,
   carpeta = "_site",
 ): Promise<void> {
   const hoy = diaLocal(ahora);
   const futuros = eventosFuturos(estado, ahora);
-  const impactos = calcularImpactos(futuros, clave, clima);
+  const pasados = Object.values(estado.eventos)
+    .filter(
+      (e) =>
+        estaProgramado(e) &&
+        new Date(e.inicio) <= ahora &&
+        diaLocal(new Date(e.inicio)) >= sumarDias(hoy, -DIAS_HISTORIAL),
+    )
+    .sort((a, b) => b.inicio.localeCompare(a.inicio));
+  const impactos = calcularImpactos([...futuros, ...pasados], clave, entorno);
   const niveles = Object.fromEntries([...impactos].map(([k, r]) => [k, r.nivel]));
+  // "Funcionando" si ninguna fuente viene fallando
+  const sistemaOk = Object.values(estado.salud).every((s) => s.fallasSeguidas === 0 && s.vaciasSeguidas < 2);
 
   // En el calendario también van los suspendidos futuros (marcados), así se
   // actualizan en el celular de quien ya los tenía.
@@ -219,5 +286,9 @@ export async function generarSitio(
     renderIcs(paraCalendario, ahora, { nombre: "Eventos cerca de casa", impactos: niveles }),
     "utf8",
   );
-  await writeFile(`${carpeta}/index.html`, renderPagina(paraPagina, niveles, ahora, urlDelSitio()), "utf8");
+  await writeFile(
+    `${carpeta}/index.html`,
+    renderPagina({ eventos: paraPagina, impactos, pasados, sistemaOk, ahora, urlBase: urlDelSitio() }),
+    "utf8",
+  );
 }

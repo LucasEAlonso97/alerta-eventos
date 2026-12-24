@@ -16,6 +16,7 @@ flowchart LR
         A[TheSportsDB<br/>API de fútbol]
         B[Indie Hoy<br/>scraping de agendas]
         C[Open-Meteo<br/>pronóstico]
+        F[ArgentinaDatos<br/>feriados]
     end
     A --> N[Evento normalizado]
     B --> N
@@ -25,6 +26,7 @@ flowchart LR
     N --> D{Comparar con<br/>estado.json}
     D -->|nuevo / cambió / suspendido| I[Impacto en la zona<br/>🔴 🟡 🟢]
     C --> I
+    F --> I
     I --> P[Política de envío]
     P -->|hay algo para avisar| M[Mail HTML + .ics]
     P -->|nada| X[Sin mail]
@@ -49,7 +51,7 @@ Todo corre en **GitHub Actions**, todas las tardes (hora de Buenos Aires). Como 
 Todo se agrupa en un solo mail. Si no hay nada importante, no se manda nada.
 
 Además, cada corrida publica en GitHub Pages:
-- una **página** con los próximos 30 días y su nivel de impacto;
+- una **página** con los próximos 30 días, su nivel de impacto y el porqué, lo que pasó en el último mes y un indicador de si todas las fuentes están funcionando;
 - un **calendario suscripto** (`calendario.ics`): te suscribís una vez desde el celular y los eventos aparecen y se actualizan solos, con alarma 3 horas antes de los de impacto alto.
 
 Y si una fuente se rompe (el sitio cambió, la API no responde), te llega a vos un mail de alerta técnica, una sola vez por problema, y otro cuando se recupera.
@@ -66,7 +68,9 @@ Y si una fuente se rompe (el sitio cambió, la API no responde), te llega a vos 
 
 **Scraping responsable.** Indie Hoy se lee en dos niveles: listado del lugar y detalle del evento. El detalle (para sacar la hora) solo se pide para eventos de los próximos 8 días, con pausas entre pedidos. Los tests corren contra HTML guardado en `tests/fixtures/`, así que no dependen de que el sitio esté arriba.
 
-**Impacto explicable.** El nivel 🔴/🟡/🟢 sale de un sistema de puntos (lugar, tipo de evento, rival, Selección, hora pico, otros eventos el mismo día, pronóstico de lluvia). Cada regla deja un motivo, así se puede entender y ajustar por qué un evento quedó en cada nivel.
+**Impacto explicable.** El nivel 🔴/🟡/🟢 sale de un sistema de puntos (lugar, tipo de evento, rival, Selección, hora pico, otros eventos el mismo día, pronóstico de lluvia, feriados). Cada regla deja un motivo técnico (para ajustar las reglas) y una etiqueta legible ("estadio enorme · rival con mucha hinchada") que se muestra en el mail y en la página.
+
+**Feedback real.** Los mails tienen como dirección de respuesta al admin: si quien los recibe contesta "no fue para tanto" o "estuvo terrible", esa respuesta sirve para ajustar los pesos con datos y no a ojo.
 
 **Partidos sin horario.** Cuando la AFA no confirmó la hora, TheSportsDB pone 00:00. Pero un partido real a las 21:00 de Buenos Aires *también* es 00:00 UTC. Se distinguen por la hora local que trae la API; si no hay forma de saberlo, se prefiere "hora a confirmar" antes que inventar una hora.
 
@@ -91,7 +95,8 @@ src/
 │   ├── fuente.ts            # interfaz Fuente
 │   ├── thesportsdb.ts       # partidos de local (API)
 │   ├── indiehoy.ts          # recitales y festivales (scraping)
-│   └── clima.ts             # pronóstico de lluvia (Open-Meteo)
+│   ├── clima.ts             # pronóstico de lluvia (Open-Meteo)
+│   └── feriados.ts          # feriados nacionales (ArgentinaDatos)
 ├── estado/estado.ts         # memoria entre corridas: eventos, avisos y salud de fuentes
 ├── monitoreo/salud.ts       # detecta fuentes rotas y decide cuándo alertar
 ├── notificaciones/
@@ -126,4 +131,4 @@ Para la página y el calendario: en *Settings → Pages*, elegí **GitHub Action
 
 ## Stack
 
-TypeScript · Node.js · Zod · Cheerio · Nodemailer · Vitest · Biome · GitHub Actions · GitHub Pages · Open-Meteo
+TypeScript · Node.js · Zod · Cheerio · Nodemailer · Vitest · Biome · GitHub Actions · GitHub Pages · Open-Meteo · ArgentinaDatos

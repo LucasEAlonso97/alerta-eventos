@@ -40,14 +40,19 @@ function lineaEvento(e: EventoGuardado, conDia: boolean): string {
   return `${e.titulo} — ${cuando} — ${nombreLugar(e.lugar)}`;
 }
 
-function textoComplicado(m: ContenidoMail, e: EventoGuardado): string {
+// "Por qué: estadio enorme · operativo policial · 70% de lluvia"
+function textoPorque(m: ContenidoMail, e: EventoGuardado): string | null {
+  const etiquetas = m.porque[clave(e)] ?? [];
+  return etiquetas.length > 0 ? `Por qué: ${etiquetas.join(" · ")}` : null;
+}
+
+function textoComplicado(_m: ContenidoMail, e: EventoGuardado): string {
   const desde = desdeCuando(e);
   // A la salida se complica de nuevo (a veces peor que a la entrada)
   const base = desde
     ? `La zona se complica desde las ${desde} y de nuevo a la salida, tipo ${formatearHora(horaDeSalida(e))}.`
     : "Todavía no confirmaron la hora: ojo durante la tarde y la noche.";
-  const lluvia = m.lluvia[clave(e)];
-  return lluvia ? `${base} 🌧️ Pronóstico: ${lluvia}% de lluvia.` : base;
+  return base;
 }
 
 const emoji = (m: ContenidoMail, e: EventoGuardado) => EMOJI_IMPACTO[m.impactos[clave(e)] ?? "bajo"];
@@ -78,6 +83,8 @@ export function renderTexto(m: ContenidoMail): string {
     for (const e of m.manana) {
       partes.push(`• ${lineaEvento(e, false)}`);
       partes.push(`  ${textoComplicado(m, e)}`);
+      const porque = textoPorque(m, e);
+      if (porque) partes.push(`  ${porque}`);
     }
     partes.push("");
   }
@@ -91,12 +98,16 @@ export function renderTexto(m: ContenidoMail): string {
 
   if (m.semana.length > 0) {
     partes.push("📅 ESTA SEMANA  (🔴 se complica mucho · 🟡 se nota · 🟢 tranquilo)");
-    for (const e of m.semana) partes.push(`${emoji(m, e)} ${lineaEvento(e, true)}`);
+    for (const e of m.semana) {
+      partes.push(`${emoji(m, e)} ${lineaEvento(e, true)}`);
+      const porque = m.impactos[clave(e)] !== "bajo" ? textoPorque(m, e) : null;
+      if (porque) partes.push(`   ${porque}`);
+    }
     partes.push("");
   }
 
   partes.push("—");
-  partes.push("Aviso automático de eventos cerca de casa.");
+  partes.push("Aviso automático de eventos cerca de casa. ¿Cómo estuvo? Respondé este mail y me llega.");
   partes.push(`Todos los próximos eventos: ${urlDelSitio()}`);
   return partes.join("\n");
 }
@@ -112,11 +123,12 @@ export function renderHtml(m: ContenidoMail): string {
       : `<h2 style="font-size:18px;margin:24px 0 8px;color:${color}">${titulo}</h2>
          <table role="presentation" style="width:100%;border-collapse:collapse">${filas.join("")}</table>`;
 
-  const fila = (principal: string, secundario: string, detalle = "") =>
+  const fila = (principal: string, secundario: string, detalle = "", nota: string | null = null) =>
     `<tr><td style="padding:10px 12px;border-bottom:1px solid #eee">
        <div style="font-size:16px;font-weight:600">${principal}</div>
        <div style="font-size:14px;color:#555">${secundario}</div>
        ${detalle ? `<div style="font-size:14px;color:#b45309;margin-top:2px">${detalle}</div>` : ""}
+       ${nota ? `<div style="font-size:13px;color:#777;margin-top:4px">${esc(nota)}</div>` : ""}
      </td></tr>`;
 
   const bajas = m.bajas.map((b) =>
@@ -138,10 +150,16 @@ export function renderHtml(m: ContenidoMail): string {
       esc(e.titulo),
       `${esc(formatearDia(new Date(e.inicio)))}, <b>${esc(horaDeEvento(e))}</b> — ${esc(nombreLugar(e.lugar))}`,
       esc(textoComplicado(m, e)),
+      textoPorque(m, e),
     ),
   );
   const semana = m.semana.map((e) =>
-    fila(`${emoji(m, e)} ${esc(e.titulo)}`, `${esc(fechaHoraDeEvento(e))} — ${esc(nombreLugar(e.lugar))}`),
+    fila(
+      `${emoji(m, e)} ${esc(e.titulo)}`,
+      `${esc(fechaHoraDeEvento(e))} — ${esc(nombreLugar(e.lugar))}`,
+      "",
+      m.impactos[clave(e)] !== "bajo" ? textoPorque(m, e) : null,
+    ),
   );
 
   return `<!doctype html><html><body style="margin:0;padding:16px;font-family:Arial,Helvetica,sans-serif;color:#222;max-width:560px">
@@ -161,7 +179,7 @@ ${
 }
 ${m.semana.length > 0 ? `<p style="font-size:13px;color:#555;margin-top:16px">🔴 se complica mucho · 🟡 se nota · 🟢 tranquilo</p>` : ""}
 <p style="margin:28px 0 0"><a href="${esc(urlDelSitio())}" style="display:inline-block;background:#1d4ed8;color:#fff;text-decoration:none;font-weight:600;font-size:15px;padding:12px 16px;border-radius:10px">Ver todos los próximos eventos →</a></p>
-<p style="font-size:12px;color:#888;margin-top:20px">Aviso automático de eventos cerca de casa.${
+<p style="font-size:12px;color:#888;margin-top:20px">Aviso automático de eventos cerca de casa. ¿Cómo estuvo? Respondé este mail y me llega.${
     m.manana.length + m.cambios.length > 0 ? " Abrí el adjunto para agregarlos al calendario." : ""
   }</p>
 </body></html>`;
@@ -181,6 +199,8 @@ export async function enviarMail(m: ContenidoMail, config: ConfigMail, ahora: Da
   await transporte(config).sendMail({
     from: `"Alerta Eventos" <${config.usuario}>`,
     to: config.destinos,
+    // Si responden el mail ("estuvo terrible", "no fue para tanto"), te llega a vos
+    replyTo: config.admin,
     subject: m.asunto,
     text: renderTexto(m),
     html: renderHtml(m),

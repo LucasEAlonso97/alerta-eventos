@@ -75,3 +75,36 @@ describe("Selección y ascenso", () => {
     expect(r.nivel).toBe("medio");
   });
 });
+
+describe("feriados y etiquetas", () => {
+  it("un evento en feriado suma y no cuenta como hora pico", () => {
+    const r = calcularImpacto(evento({ inicio: "2026-12-08T23:00:00.000Z" }), { feriado: "feriado" });
+    expect(r.motivos).toContain("feriado (+1)");
+    expect(r.motivos.some((m) => m.includes("hora pico"))).toBe(false);
+  });
+
+  it("la víspera de feriado suma", async () => {
+    const { calcularImpactos } = await import("../src/dominio/impacto.js");
+    const e = evento({ inicio: "2026-12-31T23:00:00.000Z" }); // 31/12, víspera de Año Nuevo
+    const r = calcularImpactos([e], () => "x", { clima: new Map(), feriados: new Set(["2027-01-01"]) });
+    expect(r.get("x")?.etiquetas).toContain("víspera de feriado");
+  });
+
+  it("las etiquetas son legibles para cualquiera", () => {
+    const r = calcularImpacto(
+      evento({
+        tipo: "futbol",
+        lugar: "monumental",
+        titulo: "River Plate vs Boca Juniors",
+        inicio: "2026-12-06T21:00:00.000Z",
+      }),
+      { probabilidadLluvia: 70 },
+    );
+    expect(r.etiquetas).toEqual([
+      "estadio enorme",
+      "operativo policial",
+      "rival con mucha hinchada",
+      "70% de lluvia",
+    ]);
+  });
+});

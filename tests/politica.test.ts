@@ -179,11 +179,11 @@ describe("clima", () => {
     // Sin lluvia: Obras un domingo es bajo -> no hay aviso
     expect(decidirMail(estado, aplicarEventos(estado, [obrasDomingoLluvia], SABADO), SABADO)).toBeNull();
     // Con 80% de lluvia sigue sin llegar a alto (1 + 1 = 2, medio)
-    const clima = new Map([["2026-12-06", 80]]);
+    const clima = { clima: new Map([["2026-12-06", 80]]), feriados: new Set<string>() };
     expect(decidirMail(estado, [], SABADO, clima)).toBeNull();
     // River + lluvia: alto y con la nota de lluvia
     const mail = decidirMail(estado, aplicarEventos(estado, [river], SABADO), SABADO, clima);
-    expect(mail?.lluvia["thesportsdb:2635157"]).toBe(80);
+    expect(mail?.porque["thesportsdb:2635157"]).toContain("80% de lluvia");
   });
 });
 

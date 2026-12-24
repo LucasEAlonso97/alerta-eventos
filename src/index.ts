@@ -2,6 +2,7 @@
 
 import { mkdir, writeFile } from "node:fs/promises";
 import type { Evento } from "./dominio/evento.js";
+import type { Entorno } from "./dominio/impacto.js";
 import { calcularImpactos, EMOJI_IMPACTO } from "./dominio/impacto.js";
 import {
   aplicarEventos,
@@ -11,7 +12,8 @@ import {
   limpiarViejos,
   registrarAvisos,
 } from "./estado/estado.js";
-import { type Clima, obtenerClima } from "./fuentes/clima.js";
+import { obtenerClima } from "./fuentes/clima.js";
+import { obtenerFeriados } from "./fuentes/feriados.js";
 import type { Fuente, ResultadoFuente } from "./fuentes/fuente.js";
 import { indieHoy } from "./fuentes/indiehoy.js";
 import { theSportsDb } from "./fuentes/thesportsdb.js";
@@ -61,16 +63,22 @@ for (const fuente of fuentes) {
   if (alerta) alertas.push(alerta);
 }
 
-let clima: Clima = new Map();
+// Pronóstico y feriados: si fallan, se sigue sin ellos
+const entorno: Entorno = { clima: new Map(), feriados: new Set() };
 try {
-  clima = await obtenerClima();
+  entorno.clima = await obtenerClima();
 } catch (err) {
   advertir(`No se pudo obtener el pronóstico: ${(err as Error).message}`);
+}
+try {
+  entorno.feriados = await obtenerFeriados(ahora);
+} catch (err) {
+  advertir(`No se pudieron obtener los feriados: ${(err as Error).message}`);
 }
 
 // 2. Comparar contra lo guardado
 const cambios = aplicarEventos(estado, eventos, ahora, lugaresCompletos);
-const impactos = calcularImpactos(Object.values(estado.eventos), clave, clima);
+const impactos = calcularImpactos(Object.values(estado.eventos), clave, entorno);
 
 function describir(e: Evento): string {
   const guardado = { ...e, inicio: e.inicio.toISOString() };
@@ -101,7 +109,7 @@ for (const a of alertas) {
 }
 
 // 4. Decidir si hoy hay mail
-const mail = decidirMail(estado, cambios, ahora, clima);
+const mail = decidirMail(estado, cambios, ahora, entorno);
 let guardarAvisos = false;
 
 if (!mail) {
@@ -134,5 +142,5 @@ if (borrados > 0) console.log(`🧹 ${borrados} evento(s) viejo(s) borrado(s)`);
 await guardarEstado(estado);
 
 // 6. Página y calendario suscripto (GitHub Pages)
-await generarSitio(estado, ahora, clima);
+await generarSitio(estado, ahora, entorno);
 console.log("🌐 Sitio generado en _site/");

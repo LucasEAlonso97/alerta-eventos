@@ -5,8 +5,8 @@ import { diaLocal } from "../util/fechas.js";
 
 const RUTA = "data/estado.json";
 
-// Cuántos días guardamos un evento después de que pasó (para no crecer infinito)
-const DIAS_RETENCION = 7;
+// Cuántos días guardamos un evento después de que pasó (para el historial de la página)
+const DIAS_RETENCION = 35;
 // Los avisos se guardan más tiempo: sirven para saber si un evento ya se mencionó
 const DIAS_RETENCION_AVISOS = 30;
 

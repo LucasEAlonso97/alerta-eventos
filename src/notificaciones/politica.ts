@@ -8,7 +8,7 @@
 //  - Suspensiones: si un evento que tu vieja ya conocía se suspendió o desapareció.
 //  - Todo junto en un solo mail. Si no hay nada, no hay mail.
 
-import { calcularImpactos, type Impacto } from "../dominio/impacto.js";
+import { calcularImpactos, ENTORNO_VACIO, type Entorno, type Impacto } from "../dominio/impacto.js";
 import { LUGARES } from "../dominio/lugares.js";
 import {
   type Cambio,
@@ -38,7 +38,7 @@ export type ContenidoMail = {
   semanaTranquila: boolean; // domingo sin nada en la semana
   proximo?: EventoGuardado; // en una semana tranquila, lo próximo que viene
   impactos: Record<string, Impacto>; // clave -> nivel, para mostrar en el mail
-  lluvia: Record<string, number>; // clave -> probabilidad, si es alta
+  porque: Record<string, string[]>; // clave -> etiquetas del impacto ("estadio enorme", ...)
   hoy: string; // día real de la corrida, para decir "Hoy" o "Mañana"
   idsAviso: string[]; // se registran en el estado DESPUÉS de enviar
   eventosMencionados: string[];
@@ -75,7 +75,7 @@ export function decidirMail(
   estado: Estado,
   cambios: Cambio[],
   ahora: Date,
-  clima: Map<string, number> = new Map(),
+  entorno: Entorno = ENTORNO_VACIO,
 ): ContenidoMail | null {
   const hoy = diaOperativo(ahora); // tolera corridas atrasadas (ver fechas.ts)
   const manana = sumarDias(hoy, 1);
@@ -83,7 +83,7 @@ export function decidirMail(
   const diaDe = (e: { inicio: string }) => diaLocal(new Date(e.inicio));
 
   const futuros = eventosFuturos(estado, ahora);
-  const impactos = calcularImpactos(futuros, clave, clima);
+  const impactos = calcularImpactos(futuros, clave, entorno);
   const nivel = (e: EventoGuardado): Impacto => impactos.get(clave(e))?.nivel ?? "bajo";
 
   const idsAviso: string[] = [];
@@ -166,12 +166,9 @@ export function decidirMail(
     ...semana.map(clave),
   ];
 
-  const lluvia: Record<string, number> = {};
-  for (const k of eventosMencionados) {
-    const motivo = impactos.get(k)?.motivos.find((m) => m.startsWith("pronóstico de lluvia"));
-    const prob = motivo?.match(/(\d+)%/)?.[1];
-    if (prob) lluvia[k] = Number(prob);
-  }
+  const porque: Record<string, string[]> = Object.fromEntries(
+    eventosMencionados.map((k) => [k, impactos.get(k)?.etiquetas ?? []]),
+  );
 
   return {
     asunto: semanaTranquila
@@ -184,7 +181,7 @@ export function decidirMail(
     semanaTranquila,
     ...(proximo ? { proximo } : {}),
     impactos: Object.fromEntries(eventosMencionados.map((k) => [k, impactos.get(k)?.nivel ?? "bajo"])),
-    lluvia,
+    porque,
     hoy: hoyReal,
     idsAviso,
     eventosMencionados,

@@ -9,8 +9,19 @@ import { nombreLugar } from "./politica.js";
 
 // Cuántas horas antes del evento estimamos que se complica la zona
 export const HORAS_ANTES_COMPLICADO = 3;
-// Duración estimada de un evento
-const DURACION_HORAS = 3;
+// Duración estimada de cada tipo de evento, hasta que la gente empieza a salir
+const DURACION_HORAS: Record<EventoGuardado["tipo"], number> = {
+  futbol: 2, // 90 minutos + entretiempo + adicionales
+  recital: 3, // soporte + show principal
+  otro: 3,
+};
+
+// Hora aproximada de salida, redondeada a la media hora más cercana
+export function horaDeSalida(e: Pick<EventoGuardado, "inicio" | "tipo">): Date {
+  const media = 30 * 60_000;
+  const fin = new Date(e.inicio).getTime() + DURACION_HORAS[e.tipo] * 3600_000;
+  return new Date(Math.round(fin / media) * media);
+}
 
 function fechaIcs(d: Date): string {
   return d
@@ -87,10 +98,7 @@ export function renderIcs(eventos: EventoGuardado[], ahora: Date, opciones: Opci
         "DESCRIPTION:Hora a confirmar",
       );
     } else {
-      lineas.push(
-        `DTSTART:${fechaIcs(inicio)}`,
-        `DTEND:${fechaIcs(new Date(inicio.getTime() + DURACION_HORAS * 3600_000))}`,
-      );
+      lineas.push(`DTSTART:${fechaIcs(inicio)}`, `DTEND:${fechaIcs(horaDeSalida(e))}`);
     }
     if (conAlarma) {
       lineas.push(

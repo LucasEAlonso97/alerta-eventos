@@ -20,10 +20,23 @@ const guardado = (cambios: Partial<EventoGuardado> = {}): EventoGuardado => ({
   ...cambios,
 });
 
+describe("hora de salida", () => {
+  it("fútbol: 2 h después; recital: 3 h; redondeado a la media hora", async () => {
+    const { horaDeSalida } = await import("../src/notificaciones/calendario.js");
+    expect(horaDeSalida({ inicio: "2026-12-06T22:00:00.000Z", tipo: "futbol" }).toISOString()).toBe(
+      "2026-12-07T00:00:00.000Z",
+    );
+    expect(horaDeSalida({ inicio: "2026-12-10T00:15:00.000Z", tipo: "recital" }).toISOString()).toBe(
+      "2026-12-10T03:30:00.000Z",
+    );
+  });
+});
+
 describe("calendario .ics", () => {
   it("evento con hora: horario en UTC y alarma 3 h antes", () => {
     const ics = renderIcs([guardado()], ahora);
     expect(ics).toContain("DTSTART:20261206T210000Z");
+    expect(ics).toContain("DTEND:20261206T230000Z"); // fútbol: 2 h
     expect(ics).toContain("TRIGGER:-PT3H");
   });
 

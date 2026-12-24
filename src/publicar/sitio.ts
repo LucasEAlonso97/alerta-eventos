@@ -5,7 +5,7 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { calcularImpactos, EMOJI_IMPACTO, type Impacto } from "../dominio/impacto.js";
 import { clave, type Estado, type EventoGuardado, estaProgramado } from "../estado/estado.js";
-import { HORAS_ANTES_COMPLICADO, renderIcs } from "../notificaciones/calendario.js";
+import { HORAS_ANTES_COMPLICADO, horaDeSalida, renderIcs } from "../notificaciones/calendario.js";
 import { eventosFuturos, nombreLugar } from "../notificaciones/politica.js";
 import {
   diaLocal,
@@ -48,7 +48,7 @@ function tarjeta(e: EventoGuardado, nivel: Impacto): string {
   const desde = new Date(inicio.getTime() - HORAS_ANTES_COMPLICADO * 3600_000);
   const nota =
     nivel === "alto" && !sinHora
-      ? `<p class="nota">Se complica desde las ${esc(formatearHora(desde))}</p>`
+      ? `<p class="nota">Se complica desde las ${esc(formatearHora(desde))} · salida tipo ${esc(formatearHora(horaDeSalida(e)))}</p>`
       : "";
   return `
       <li class="evento ${nivel}">

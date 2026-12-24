@@ -36,7 +36,9 @@ describe("contenido del mail", () => {
     const texto = renderTexto(m);
     expect(texto).toContain("🔴 MAÑANA");
     expect(texto).toContain("River Plate vs Independiente — 18:00 — Estadio Monumental");
-    expect(texto).toContain("se complica desde las 15:00");
+    expect(texto).toContain("se complica desde las 15:00 y de nuevo a la salida, tipo 20:00");
+    expect(texto).toContain("Todos los próximos eventos: https://lucasealonso97.github.io/alerta-eventos/");
+    expect(renderHtml(m)).toContain("Ver todos los próximos eventos →");
     expect(texto).toContain("70% de lluvia");
     expect(renderHtml(m)).toContain("<b>18:00</b>");
   });

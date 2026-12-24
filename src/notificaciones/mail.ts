@@ -4,8 +4,9 @@ import nodemailer from "nodemailer";
 import { EMOJI_IMPACTO } from "../dominio/impacto.js";
 import { clave, type EventoGuardado } from "../estado/estado.js";
 import type { Alerta } from "../monitoreo/salud.js";
+import { urlDelSitio } from "../publicar/sitio.js";
 import { fechaHoraDeEvento, formatearDia, formatearHora, horaDeEvento } from "../util/fechas.js";
-import { HORAS_ANTES_COMPLICADO, renderIcs } from "./calendario.js";
+import { HORAS_ANTES_COMPLICADO, horaDeSalida, renderIcs } from "./calendario.js";
 import { type ContenidoMail, cuandoEs, nombreLugar, TEXTO_BAJA } from "./politica.js";
 
 export type ConfigMail = {
@@ -41,8 +42,9 @@ function lineaEvento(e: EventoGuardado, conDia: boolean): string {
 
 function textoComplicado(m: ContenidoMail, e: EventoGuardado): string {
   const desde = desdeCuando(e);
+  // A la salida se complica de nuevo (a veces peor que a la entrada)
   const base = desde
-    ? `La zona se complica desde las ${desde} aprox.`
+    ? `La zona se complica desde las ${desde} y de nuevo a la salida, tipo ${formatearHora(horaDeSalida(e))}.`
     : "Todavía no confirmaron la hora: ojo durante la tarde y la noche.";
   const lluvia = m.lluvia[clave(e)];
   return lluvia ? `${base} 🌧️ Pronóstico: ${lluvia}% de lluvia.` : base;
@@ -95,6 +97,7 @@ export function renderTexto(m: ContenidoMail): string {
 
   partes.push("—");
   partes.push("Aviso automático de eventos cerca de casa.");
+  partes.push(`Todos los próximos eventos: ${urlDelSitio()}`);
   return partes.join("\n");
 }
 
@@ -157,7 +160,8 @@ ${
     : ""
 }
 ${m.semana.length > 0 ? `<p style="font-size:13px;color:#555;margin-top:16px">🔴 se complica mucho · 🟡 se nota · 🟢 tranquilo</p>` : ""}
-<p style="font-size:12px;color:#888;margin-top:32px">Aviso automático de eventos cerca de casa.${
+<p style="margin:28px 0 0"><a href="${esc(urlDelSitio())}" style="display:inline-block;background:#1d4ed8;color:#fff;text-decoration:none;font-weight:600;font-size:15px;padding:12px 16px;border-radius:10px">Ver todos los próximos eventos →</a></p>
+<p style="font-size:12px;color:#888;margin-top:20px">Aviso automático de eventos cerca de casa.${
     m.manana.length + m.cambios.length > 0 ? " Abrí el adjunto para agregarlos al calendario." : ""
   }</p>
 </body></html>`;

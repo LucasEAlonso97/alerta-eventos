@@ -11,7 +11,10 @@ on:
   schedule:
     - cron: "47 21 * * *"  # 21:47 UTC = 18:47 en Buenos Aires
     - cron: "17 23 * * *"  # 23:17 UTC = 20:17 en Buenos Aires
-  workflow_dispatch: {}    # botón "Run workflow" para correrlo a mano
+  # Disparo principal: cron-job.org llama a la API de GitHub todos los días a las 20:00
+  # (ver README, "Disparo puntual"). Los schedule de arriba quedan como respaldo.
+  # También sirve para correrlo a mano con el botón "Run workflow".
+  workflow_dispatch: {}
 
 # Nunca dos corridas a la vez (evita mails duplicados y conflictos en el estado)
 concurrency:

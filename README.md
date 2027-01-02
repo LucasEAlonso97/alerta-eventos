@@ -45,7 +45,7 @@ Todo corre en **GitHub Actions**, todas las tardes (hora de Buenos Aires). Como 
 | 🔴 **Mañana** | La noche anterior | Eventos de impacto alto |
 | ⚠️ **Cambio** | Cuando se detecta | Eventos ya avisados que cambiaron de fecha, hora o lugar (de hoy a pasado mañana) |
 | ❌ **Suspendido** | Cuando se detecta | Eventos ya avisados que se suspendieron, cancelaron o desaparecieron de la agenda |
-| 📅 **Resumen semanal** | Domingo a la noche | Todo lo de la semana, con su nivel de impacto |
+| 📅 **Resumen semanal** | Domingo a la noche | Todo lo de la semana, con su nivel de impacto, y los shows grandes recién anunciados para más adelante |
 | 😌 **Semana tranquila** | Domingo a la noche, si no hay nada | Aviso de que no hay eventos y cuál es lo próximo (así el silencio no parece una falla) |
 
 Todo se agrupa en un solo mail. Si no hay nada importante, no se manda nada.
@@ -128,6 +128,12 @@ AHORA="2026-12-05T23:07:00Z" npm start
 Para enviar mails de verdad, copiá `.env.example` como `.env` y completá una [contraseña de aplicación de Google](https://myaccount.google.com/apppasswords). En GitHub, las mismas variables van como *secrets* del repo: `GMAIL_USER`, `GMAIL_APP_PASSWORD`, `MAIL_DESTINO` y, opcionalmente, `MAIL_ADMIN` (a quién le llegan las alertas técnicas; por defecto, `GMAIL_USER`).
 
 Para la página y el calendario: en *Settings → Pages*, elegí **GitHub Actions** como origen.
+
+### Disparo puntual
+
+GitHub atrasa las corridas programadas varias horas (acá se vieron atrasos de 4 a 17 horas). Por eso el disparo principal es externo: [cron-job.org](https://cron-job.org) (gratis) llama todos los días a la API de GitHub para lanzar el workflow, y los `schedule` del workflow quedan como respaldo. Si corren los dos, no pasa nada: los avisos no se repiten.
+
+La llamada es un `POST` a `https://api.github.com/repos/<usuario>/alerta-eventos/actions/workflows/avisos.yml/dispatches` con el cuerpo `{"ref":"main"}` y un token *fine-grained* de GitHub con permiso **Actions: Read and write** solo sobre este repo.
 
 ## Stack
 

@@ -75,6 +75,7 @@ describe("TheSportsDB: validación", () => {
 
   it("si un equipo falla, los demás siguen y queda la advertencia", async () => {
     const fuente = crearTheSportsDb({
+      pausaMs: 0,
       pedir: async (url) => {
         if (url.includes("135171")) return { events: [partido] };
         if (url.includes("137775")) throw new Error("timeout");

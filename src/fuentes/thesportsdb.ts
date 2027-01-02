@@ -94,7 +94,14 @@ export function parsearRespuesta(json: unknown): { partidos: PartidoApi[]; adver
   return { partidos, advertencias };
 }
 
-export function crearTheSportsDb(opciones: { pedir?: (url: string) => Promise<unknown> } = {}): Fuente {
+// Pausa entre equipos: el plan gratis limita los pedidos por minuto, y con los
+// cuatro pedidos seguidos a veces respondía 429 para todos.
+const PAUSA_ENTRE_EQUIPOS_MS = 2_000;
+
+export function crearTheSportsDb(
+  opciones: { pedir?: (url: string) => Promise<unknown>; pausaMs?: number } = {},
+): Fuente {
+  const pausa = opciones.pausaMs ?? PAUSA_ENTRE_EQUIPOS_MS;
   const pedir =
     opciones.pedir ??
     (async (url: string) => {
@@ -120,7 +127,10 @@ export function crearTheSportsDb(opciones: { pedir?: (url: string) => Promise<un
       const porId = new Map<string, Evento>();
       const advertencias: string[] = [];
 
+      let primero = true;
       for (const [nombre, idTeam] of Object.entries(EQUIPOS)) {
+        if (!primero) await new Promise((r) => setTimeout(r, pausa));
+        primero = false;
         try {
           const r = parsearRespuesta(await pedir(`${BASE}/eventsnext.php?id=${idTeam}`));
           advertencias.push(...r.advertencias.map((a) => `${nombre}: ${a}`));

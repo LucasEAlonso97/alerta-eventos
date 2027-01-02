@@ -22,6 +22,7 @@ const mail = (cambios: Partial<ContenidoMail>): ContenidoMail => ({
   manana: [],
   semana: [],
   semanaTranquila: false,
+  anunciados: [],
   impactos: {},
   porque: {},
   hoy: "2026-12-05",
@@ -117,5 +118,24 @@ describe("semana tranquila", () => {
     expect(renderTexto(m)).toContain("SEMANA TRANQUILA");
     expect(renderTexto(m)).toContain("Lo próximo: River Plate vs Inter Miami — miércoles 20/1, 20:00");
     expect(renderHtml(m)).toContain("Semana tranquila");
+  });
+});
+
+describe("recién anunciados", () => {
+  it("agrupa un show con varias fechas en una línea", () => {
+    const fechas = ["2027-03-23", "2027-03-25", "2027-03-27", "2027-03-29"].map((d, i) =>
+      evento({
+        idExterno: `u2-${i}`,
+        titulo: "U2 en Argentina",
+        inicio: `${d}T23:00:00.000Z`,
+        tipo: "recital",
+      }),
+    );
+    const m = mail({
+      anunciados: [{ titulo: "U2 en Argentina", lugar: "monumental", fechas }],
+      impactos: { "thesportsdb:u2-0": "alto" },
+    });
+    expect(renderTexto(m)).toContain("🔴 U2 en Argentina — 23, 25, 27 y 29/3 — Estadio Monumental");
+    expect(renderHtml(m)).toContain("Recién anunciados");
   });
 });

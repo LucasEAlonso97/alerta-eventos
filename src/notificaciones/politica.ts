@@ -29,6 +29,9 @@ export type CambioMail = {
 
 export type BajaMail = { evento: EventoGuardado; motivo: MotivoBaja };
 
+// Un anuncio puede tener varias fechas (U2: 23, 25, 27 y 29/3)
+export type Anuncio = { titulo: string; lugar: string; fechas: EventoGuardado[] };
+
 export type ContenidoMail = {
   asunto: string;
   bajas: BajaMail[];
@@ -36,6 +39,7 @@ export type ContenidoMail = {
   manana: EventoGuardado[];
   semana: EventoGuardado[];
   semanaTranquila: boolean; // domingo sin nada en la semana
+  anunciados: Anuncio[]; // domingo: eventos grandes que aparecieron esta semana, para más adelante
   proximo?: EventoGuardado; // en una semana tranquila, lo próximo que viene
   impactos: Record<string, Impacto>; // clave -> nivel, para mostrar en el mail
   porque: Record<string, string[]>; // clave -> etiquetas del impacto ("estadio enorme", ...)
@@ -140,6 +144,7 @@ export function decidirMail(
   //    no se confunde con que el sistema dejó de andar.
   let semana: EventoGuardado[] = [];
   let semanaTranquila = false;
+  let anunciados: Anuncio[] = [];
   if (diaDeSemana(hoy) === DOMINGO && !yaEnviado(estado, idSemanal(hoy))) {
     const hasta = sumarDias(hoy, 7);
     const yaEnMail = new Set([...conCambio, ...mananaEventos.map(clave)]);
@@ -150,6 +155,7 @@ export function decidirMail(
     idsAviso.push(idSemanal(hoy));
     semanaTranquila =
       semana.length === 0 && mananaEventos.length === 0 && bajas.length === 0 && cambiosMail.length === 0;
+    anunciados = recienAnunciados(futuros, hasta, hoy, nivel);
   }
 
   if (!semanaTranquila && bajas.length + cambiosMail.length + mananaEventos.length + semana.length === 0) {
@@ -164,6 +170,8 @@ export function decidirMail(
     ...cambiosMail.map((c) => clave(c.evento)),
     ...mananaEventos.map(clave),
     ...semana.map(clave),
+    // Así, si un anunciado después se suspende o cambia, también se avisa
+    ...anunciados.flatMap((a) => a.fechas.map(clave)),
   ];
 
   const porque: Record<string, string[]> = Object.fromEntries(
@@ -172,13 +180,14 @@ export function decidirMail(
 
   return {
     asunto: semanaTranquila
-      ? "😌 Semana tranquila: no hay eventos cerca de casa"
+      ? asuntoTranquila(anunciados)
       : armarAsunto(bajas, cambiosMail, mananaEventos, semana, hoyReal),
     bajas,
     cambios: cambiosMail,
     manana: mananaEventos,
     semana,
     semanaTranquila,
+    anunciados,
     ...(proximo ? { proximo } : {}),
     impactos: Object.fromEntries(eventosMencionados.map((k) => [k, impactos.get(k)?.nivel ?? "bajo"])),
     porque,
@@ -186,6 +195,52 @@ export function decidirMail(
     idsAviso,
     eventosMencionados,
   };
+}
+
+const DIAS_ANUNCIO = 7;
+
+function asuntoTranquila(anunciados: Anuncio[]): string {
+  const primero = anunciados[0];
+  if (!primero) return "😌 Semana tranquila: no hay eventos cerca de casa";
+  const resto = anunciados.length > 1 ? ` y ${anunciados.length - 1} más` : "";
+  return `😌 Semana tranquila · 🆕 Se anunció: ${primero.titulo}${resto}`;
+}
+
+// "23, 25, 27 y 29/3" o "28/2 y 1/3"
+export function fechasCortas(eventos: { inicio: string }[]): string {
+  const partes = eventos.map((e) => {
+    const [, mes, dia] = diaLocal(new Date(e.inicio)).split("-").map(Number);
+    return { dia, mes };
+  });
+  const textos = partes.map((p, i) => (partes[i + 1]?.mes === p.mes ? `${p.dia}` : `${p.dia}/${p.mes}`));
+  return textos.length === 1 ? (textos[0] ?? "") : `${textos.slice(0, -1).join(", ")} y ${textos.at(-1)}`;
+}
+
+// Eventos de impacto alto o medio que aparecieron en la última semana y son más
+// adelante que el resumen: los shows grandes se anuncian con meses de anticipación.
+function recienAnunciados(
+  futuros: EventoGuardado[],
+  despuesDe: string,
+  hoy: string,
+  nivel: (e: EventoGuardado) => Impacto,
+): Anuncio[] {
+  const desde = sumarDias(hoy, -DIAS_ANUNCIO);
+  const nuevos = futuros.filter(
+    (e) =>
+      diaLocal(new Date(e.inicio)) > despuesDe &&
+      !Number.isNaN(Date.parse(e.vistoPrimeraVez)) &&
+      diaLocal(new Date(e.vistoPrimeraVez)) > desde &&
+      nivel(e) !== "bajo",
+  );
+  // Mismo título y lugar = un show con varias fechas
+  const grupos = new Map<string, Anuncio>();
+  for (const e of nuevos) {
+    const k = `${e.titulo}|${e.lugar}`;
+    const g = grupos.get(k) ?? { titulo: e.titulo, lugar: e.lugar, fechas: [] };
+    g.fechas.push(e);
+    grupos.set(k, g);
+  }
+  return [...grupos.values()];
 }
 
 // "Hoy", "Mañana" o "Próximamente" (si hay de los dos)

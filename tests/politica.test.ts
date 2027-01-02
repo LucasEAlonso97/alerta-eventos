@@ -71,7 +71,8 @@ describe("política de envío", () => {
 
   it("un domingo sin eventos manda 'semana tranquila' con lo próximo, una sola vez", () => {
     const estado = estadoVacio();
-    const lejano = { ...recitalMartes, idExterno: "lejos", inicio: new Date("2027-01-20T23:00:00Z") };
+    // Un recital chico (Obras, un sábado): no es "anuncio" porque es de impacto bajo
+    const lejano = { ...recitalMartes, idExterno: "lejos", inicio: new Date("2027-01-23T23:00:00Z") };
     const mail = correr(estado, [lejano], DOMINGO);
     expect(mail?.semanaTranquila).toBe(true);
     expect(mail?.asunto).toBe("😌 Semana tranquila: no hay eventos cerca de casa");
@@ -244,5 +245,37 @@ describe("ids que cambian (Indie Hoy renombró el slug de Airbag)", () => {
       completos,
     );
     expect(Object.keys(estado.eventos)).toHaveLength(1);
+  });
+});
+
+describe("recién anunciados en el resumen del domingo", () => {
+  const show = (id: string, dia: string): Evento => ({
+    fuente: "indiehoy",
+    idExterno: id,
+    titulo: "U2 en Argentina",
+    lugar: "monumental",
+    inicio: new Date(`${dia}T23:00:00Z`),
+    tipo: "recital",
+  });
+  const u2 = [show("u2-1", "2027-03-23"), show("u2-2", "2027-03-25")];
+
+  it("un show grande que apareció esta semana se anuncia una sola vez, agrupado", () => {
+    const estado = estadoVacio();
+    aplicarEventos(estado, u2, new Date("2027-01-06T23:00:00Z")); // aparece el miércoles
+    const domingo = new Date("2027-01-10T23:07:00Z");
+    const mail = correr(estado, u2, domingo);
+    expect(mail?.anunciados).toHaveLength(1);
+    expect(mail?.anunciados[0]?.fechas).toHaveLength(2);
+    expect(mail?.asunto).toBe("😌 Semana tranquila · 🆕 Se anunció: U2 en Argentina");
+
+    // El domingo siguiente ya no es novedad
+    const otroDomingo = new Date("2027-01-17T23:07:00Z");
+    expect(correr(estado, u2, otroDomingo)?.anunciados ?? []).toHaveLength(0);
+  });
+
+  it("lo que se conocía hace más de una semana no se anuncia", () => {
+    const estado = estadoVacio();
+    aplicarEventos(estado, u2, new Date("2026-12-20T23:00:00Z"));
+    expect(correr(estado, u2, new Date("2027-01-10T23:07:00Z"))?.anunciados).toEqual([]);
   });
 });

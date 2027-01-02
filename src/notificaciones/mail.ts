@@ -7,7 +7,14 @@ import type { Alerta } from "../monitoreo/salud.js";
 import { urlDelSitio } from "../publicar/sitio.js";
 import { fechaHoraDeEvento, formatearDia, formatearHora, horaDeEvento } from "../util/fechas.js";
 import { HORAS_ANTES_COMPLICADO, horaDeSalida, renderIcs } from "./calendario.js";
-import { type ContenidoMail, cuandoEs, nombreLugar, TEXTO_BAJA } from "./politica.js";
+import {
+  type Anuncio,
+  type ContenidoMail,
+  cuandoEs,
+  fechasCortas,
+  nombreLugar,
+  TEXTO_BAJA,
+} from "./politica.js";
 
 export type ConfigMail = {
   usuario: string; // tu cuenta de Gmail
@@ -57,6 +64,17 @@ function textoComplicado(_m: ContenidoMail, e: EventoGuardado): string {
 
 const emoji = (m: ContenidoMail, e: EventoGuardado) => EMOJI_IMPACTO[m.impactos[clave(e)] ?? "bajo"];
 
+// "U2 en Argentina — 23, 25, 27 y 29/3 — Estadio Monumental"
+function lineaAnuncio(a: Anuncio): string {
+  const una = a.fechas.length === 1 && a.fechas[0];
+  const cuando = una ? fechaHoraDeEvento(una) : fechasCortas(a.fechas);
+  return `${a.titulo} — ${cuando} — ${nombreLugar(a.lugar)}`;
+}
+function emojiAnuncio(m: ContenidoMail, a: Anuncio): string {
+  const niveles = a.fechas.map((e) => m.impactos[clave(e)] ?? "bajo");
+  return EMOJI_IMPACTO[niveles.includes("alto") ? "alto" : niveles.includes("medio") ? "medio" : "bajo"];
+}
+
 export function renderTexto(m: ContenidoMail): string {
   const partes: string[] = [];
 
@@ -86,6 +104,12 @@ export function renderTexto(m: ContenidoMail): string {
       const porque = textoPorque(m, e);
       if (porque) partes.push(`  ${porque}`);
     }
+    partes.push("");
+  }
+
+  if (m.anunciados.length > 0) {
+    partes.push("🆕 RECIÉN ANUNCIADOS");
+    for (const a of m.anunciados) partes.push(`${emojiAnuncio(m, a)} ${lineaAnuncio(a)}`);
     partes.push("");
   }
 
@@ -167,6 +191,14 @@ ${seccion("❌ Suspendidos", "#b91c1c", bajas)}
 ${seccion("⚠️ Cambios", "#b91c1c", cambios)}
 ${seccion(`🔴 ${cuandoEs(m.manana, m.hoy)}`, "#b91c1c", manana)}
 ${seccion("📅 Esta semana", "#1d4ed8", semana)}
+${seccion(
+  "🆕 Recién anunciados",
+  "#7c3aed",
+  m.anunciados.map((a) => {
+    const [titulo, cuando, lugar] = lineaAnuncio(a).split(" — ");
+    return fila(`${emojiAnuncio(m, a)} ${esc(titulo ?? "")}`, `${esc(cuando ?? "")} — ${esc(lugar ?? "")}`);
+  }),
+)}
 ${
   m.semanaTranquila
     ? `<h2 style="font-size:18px;margin:24px 0 8px;color:#15803d">😌 Semana tranquila</h2>

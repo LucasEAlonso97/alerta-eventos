@@ -28,13 +28,29 @@ import {
 } from "./notificaciones/mail.js";
 import { decidirMail, nombreLugar, TEXTO_BAJA } from "./notificaciones/politica.js";
 import { generarSitio } from "./publicar/sitio.js";
-import { fechaHoraDeEvento, formatearFechaHora } from "./util/fechas.js";
+import {
+  diaDeSemana,
+  diaLocal,
+  fechaHoraDeEvento,
+  fechaLocal,
+  formatearFechaHora,
+  sumarDias,
+} from "./util/fechas.js";
+
+// Domingo próximo a las 20:07 (o hoy, si es domingo)
+function proximoDomingo(desde: Date): Date {
+  const hoy = diaLocal(desde);
+  return fechaLocal(sumarDias(hoy, (7 - diaDeSemana(hoy)) % 7), "20:07");
+}
 
 const fuentes: Fuente[] = [theSportsDb, indieHoy];
 
 // Para simular otro momento: AHORA="2026-12-05T23:07:00Z" npm start
 const ahora = process.env.AHORA ? new Date(process.env.AHORA) : new Date();
 const enCI = process.env.CI === "true";
+// Modo prueba: el mail va solo al admin, con "[PRUEBA]" en el asunto, y no se
+// registra ningún aviso (el workflow tampoco commitea el estado).
+const prueba = process.env.PRUEBA === "true";
 const advertir = (msg: string) => console.warn(`${enCI ? "::warning::" : "⚠️  "}${msg}`);
 
 console.log(`Corrida: ${formatearFechaHora(ahora)} (hora de Buenos Aires)`);
@@ -109,13 +125,19 @@ for (const a of alertas) {
 }
 
 // 4. Decidir si hoy hay mail
-const mail = decidirMail(estado, cambios, ahora, entorno);
+let mail = decidirMail(estado, cambios, ahora, entorno);
 let guardarAvisos = false;
+if (prueba) {
+  // Si hoy no hay nada para avisar, se muestra cómo va a ser el resumen del próximo domingo
+  mail ??= decidirMail(structuredClone(estado), [], proximoDomingo(ahora), entorno);
+  if (mail) mail = { ...mail, asunto: `[PRUEBA] ${mail.asunto}` };
+  console.log("🧪 Modo prueba: el mail va solo al admin y no se registra nada.");
+}
 
 if (!mail) {
   console.log("Nada para avisar hoy.");
 } else if (config) {
-  await enviarMail(mail, config, ahora);
+  await enviarMail(mail, prueba ? { ...config, destinos: [config.admin] } : config, ahora);
   // No logueamos destinatarios ni contenido: los logs de Actions pueden ser públicos
   console.log(`📧 Mail enviado (${mail.eventosMencionados.length} evento/s).`);
   guardarAvisos = true;
@@ -135,7 +157,7 @@ if (!mail) {
 //    Si el envío falló, el script cortó arriba y el estado NO se guarda:
 //    la próxima corrida vuelve a intentar.
 if (mail && guardarAvisos) {
-  registrarAvisos(estado, mail.idsAviso, mail.eventosMencionados, ahora);
+  if (!prueba) registrarAvisos(estado, mail.idsAviso, mail.eventosMencionados, ahora);
 }
 const borrados = limpiarViejos(estado, ahora);
 if (borrados > 0) console.log(`🧹 ${borrados} evento(s) viejo(s) borrado(s)`);
